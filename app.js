@@ -171,17 +171,58 @@ $('baru').onclick=baru;
 $('tukar').onclick=()=>{if(sibuk)return;saya=saya=='w'?'b':'w';pilih=null;gambar();balas()};
 $('selesai').onclick=analisis;
 
-async function sinkron(){
- if(!db)return;
- const {data:{user}}=await db.auth.getUser();
- if(!user)return;
- $('login').textContent='Keluar';
- const {data:rows,error}=await db.from('games').select('data');
- if(error)return status('Gagal sinkron: '+error.message);
- const semua=new Map([...rows.map(r=>r.data),...data].map(g=>[g.id,g]));
- data=[...semua.values()].sort((a,b)=>a.tanggal.localeCompare(b.tanggal));simpanLokal();
- const {error:e}=await db.from('games').upsert(data.map(g=>({id:g.id,user_id:user.id,data:g})));
- if(e)status('Gagal menyimpan: '+e.message);
+
+async function sinkron() {
+  if (!db) return;
+
+  const { data: { user }, error: authError } = await db.auth.getUser();
+
+  if (authError || !user) return;
+
+  $('login').textContent = 'Keluar';
+
+  const { data: rows, error } = await db
+    .from('games')
+    .select('data')
+    .eq('user_id', user.id);
+
+  if (error) {
+    status('Gagal mengambil data: ' + error.message);
+    return;
+  }
+
+  const tersimpanOnline = (rows || [])
+    .map(r => r.data)
+    .filter(g => g && g.id);
+
+  const semua = new Map(
+    [...tersimpanOnline, ...data].map(g => [g.id, g])
+  );
+
+  data = [...semua.values()].sort(
+    (a, b) => a.tanggal.localeCompare(b.tanggal)
+  );
+
+  simpanLokal();
+
+  const { error: simpanError } = await db
+    .from('games')
+    .upsert(
+      data.map(g => ({
+        id: g.id,
+        user_id: user.id,
+        data: g
+      })),
+      { onConflict: 'id' }
+    );
+
+  if (simpanError) {
+    status('Gagal menyimpan: ' + simpanError.message);
+  } else {
+    status('Data berhasil disinkronkan ke Supabase.');
+  }
+}
+
 }
 $('login').onclick=async()=>{
  if(!db)return status('Supabase belum diisi di app.js. Data disimpan di perangkat ini.');
