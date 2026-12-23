@@ -1,9 +1,13 @@
 import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 import G from './pieces.js';
 
-// Isi dari Supabase > Project Settings > API (anon key, BUKAN service_role)
-const SUPABASE_URL='', SUPABASE_KEY='';
-const db=SUPABASE_URL&&window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+// Koneksi Supabase Chess Habit Coach
+const SUPABASE_URL = 'https://zexgkyyeqkflcoxtilys.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_3cEyGdgKffjkCvZRBziklg_4xQaMd9y';
+
+const db = window.supabase
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
 
 const $=id=>document.getElementById(id);
 const TAG={
