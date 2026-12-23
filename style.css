@@ -114,3 +114,7 @@ body[data-tab=progres] #isi{display:contents}
 .riwayat tbody tr:nth-child(even){background:#ffffff08}
 .riwayat td.baik{color:var(--good)}
 .riwayat td.buruk{color:var(--bad)}
+
+/* Pembukaan dan panduan */
+#pembukaan{margin:0 0 10px}
+summary{cursor:pointer}
