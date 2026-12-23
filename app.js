@@ -221,7 +221,6 @@ async function sinkron() {
   } else {
     status('Data berhasil disinkronkan ke Supabase.');
   }
-}
 
 }
 $('login').onclick=async()=>{
