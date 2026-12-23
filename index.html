@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#262421">
+<title>Pelatih Catur</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>Pelatih Catur</h1><button id="login">Masuk</button></header>
+<nav>
+<button data-t="main">Bermain</button><button data-t="analisis">Game Analysis</button><button data-t="latihan">Training</button><button data-t="kebiasaan">My Habits</button><button data-t="progres">Progress</button><button data-t="pelatih">My Coach</button>
+</nav>
+<main>
+<div id="papan"></div>
+<section>
+<p id="status" aria-live="polite">Memuat…</p>
+<div id="kontrol"><button id="baru">Permainan baru</button><button id="tukar">Tukar sisi</button><button id="selesai">Selesai dan analisis</button>
+<select id="level" aria-label="Tingkat Stockfish"><option value="0">Pemula</option><option value="6" selected>Menengah</option><option value="14">Tangguh</option></select></div>
+<div id="isi"></div>
+<canvas id="grafik" hidden></canvas>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
