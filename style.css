@@ -64,3 +64,16 @@ section{min-width:0;background:var(--panel);border-radius:12px;padding:14px}
  section{max-height:calc(100dvh - 100px);overflow:auto}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Panel masuk / daftar */
+#auth{width:min(360px,calc(100% - 24px));padding:20px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:14px}
+#auth::backdrop{background:#000a}
+#auth h2{margin:0 0 12px;font-size:20px}
+#auth fieldset{display:grid;gap:10px;margin:0;padding:0;border:0;min-width:0}
+#auth label{display:grid;gap:4px;font-weight:600}
+#auth input{width:100%;min-height:40px;padding:8px 12px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+#auth fieldset:disabled{opacity:.5}
+#auth-kirim{background:#2563eb;border-color:var(--accent)}
+#auth-ganti{background:none;border:0}
+#auth-pesan{min-height:1.5em;margin:10px 0;color:var(--warn)}
+#tamu{width:100%}
