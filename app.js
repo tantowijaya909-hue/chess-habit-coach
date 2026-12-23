@@ -196,7 +196,7 @@ async function sinkron() {
     .filter(g => g && g.id);
 
   const semua = new Map(
-    [...tersimpanOnline, ...data].map(g => [g.id, g])
+    [...tersimpanOnline, ...baca(kunciAkun(user.id)), ...data].map(g => [g.id, g])
   );
 
   data = [...semua.values()].sort(
@@ -223,17 +223,56 @@ async function sinkron() {
   }
 
 }
-$('login').onclick=async()=>{
- if(!db)return status('Supabase belum diisi di app.js. Data disimpan di perangkat ini.');
-if ($('login').textContent == 'Keluar') {
-  await db.auth.signOut();
-  return location.reload();
+// Masuk dan daftar (email + password)
+const kunciAkun=id=>'games:'+id;
+const baca=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch{return[]}};
+let daftar=false,akun=null;
+const pesan=t=>$('auth-pesan').textContent=t;
+function mode(baruDaftar){
+ daftar=baruDaftar;
+ $('auth-judul').textContent=$('auth-kirim').textContent=daftar?'Daftar':'Masuk';
+ $('auth-ganti').textContent=daftar?'Sudah punya akun? Masuk':'Belum punya akun? Daftar';
+ $('sandi').autocomplete=daftar?'new-password':'current-password';
+ pesan('');
 }
- const email=prompt('Email Anda');
- if(!email)return;
- const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin}});
- status(error?error.message:'Cek email Anda untuk tautan masuk.');
+function bukaAuth(){
+ mode(false);
+ $('auth-isian').disabled=!db;
+ if(!db)pesan('Login belum aktif di pratinjau ini atau Supabase gagal dimuat.');
+ $('auth').showModal();
+}
+const JELAS={'Invalid login credentials':'Email atau password salah.','Email not confirmed':'Email belum dikonfirmasi. Cek kotak masuk Anda.','User already registered':'Email sudah terdaftar. Silakan masuk.'};
+$('auth-ganti').onclick=()=>mode(!daftar);
+$('tamu').onclick=()=>$('auth').close();
+$('auth-form').onsubmit=async e=>{
+ e.preventDefault();
+ const email=$('email').value.trim(),password=$('sandi').value;
+ $('auth-kirim').disabled=true;pesan('Memproses…');
+ try{
+  const {data:hasil,error}=daftar
+   ?await db.auth.signUp({email,password,options:{emailRedirectTo:location.href.split(/[?#]/)[0]}})
+   :await db.auth.signInWithPassword({email,password});
+  if(error)pesan(JELAS[error.message]||error.message);
+  else if(!hasil.session)pesan('Cek email Anda untuk mengonfirmasi akun, lalu masuk.');
+  else{$('sandi').value='';$('auth').close()}
+ }catch{pesan('Tidak bisa terhubung. Periksa koneksi Anda.')}
+ $('auth-kirim').disabled=false;
 };
-db?.auth.onAuthStateChange(()=>setTimeout(sinkron));
+$('login').onclick=async()=>{
+ if(!akun)return bukaAuth();
+ await sinkron();
+ // Simpan riwayat per akun agar tidak tercampur di perangkat bersama
+ localStorage.setItem(kunciAkun(akun),JSON.stringify(data));
+ localStorage.removeItem('games');
+ await db.auth.signOut({scope:'local'});
+ location.reload();
+};
+db?.auth.onAuthStateChange((peristiwa,sesi)=>{
+ akun=sesi?.user.id||null;
+ $('login').textContent=akun?'Keluar':'Masuk';
+ if(akun)setTimeout(sinkron);
+ else if(peristiwa=='INITIAL_SESSION')bukaAuth();
+});
+if(!db)bukaAuth();
 buka('main');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
