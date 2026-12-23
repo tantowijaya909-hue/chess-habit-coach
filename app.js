@@ -59,7 +59,59 @@ function mesin(fen,depth=12,skill=20){
 }
 const uci=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
 
+// Daftar pembukaan: [urutan langkah, nama, ide utama]; cocok terpanjang yang dipakai
+const PEMBUKAAN=[
+['e4','Pembukaan Bidak Raja','Rebut pusat dan buka jalan gajah serta menteri.'],
+['d4','Pembukaan Bidak Menteri','Kuasai pusat dengan posisi yang kokoh.'],
+['c4','English Opening','Kendalikan petak d5 dari sayap.'],
+['Nf3','Reti / Zukertort','Kembangkan dulu, tentukan bidak pusat kemudian.'],
+['e4 e5','Permainan Terbuka','Kembangkan perwira dengan cepat dan amankan raja.'],
+['e4 e5 Nf3 Nc6 Bc4','Italian Game','Gajah mengincar f7. Siapkan rokade, lalu c3 dan d4.'],
+['e4 e5 Nf3 Nc6 Bc4 Bc5','Giuoco Piano','Bangun pusat dengan c3 dan d3 atau d4.'],
+['e4 e5 Nf3 Nc6 Bc4 Nf6','Two Knights Defense','Hitam menyerang e4. Putih bisa bertahan dengan d3.'],
+['e4 e5 Nf3 Nc6 Bb5','Ruy Lopez','Tekan kuda penjaga pusat, lalu rokade.'],
+['e4 e5 Nf3 Nc6 d4','Scotch Game','Buka pusat lebih awal.'],
+['e4 e5 Nf3 Nc6 Nc3 Nf6','Four Knights Game','Pengembangan seimbang dan aman.'],
+['e4 e5 Nf3 Nf6','Petrov Defense','Hitam membalas dengan menyerang e4.'],
+['e4 e5 Nf3 d6','Philidor Defense','Kokoh tetapi agak sempit bagi Hitam.'],
+['e4 e5 f4',"King's Gambit",'Putih mengorbankan bidak demi serangan; jaga raja Anda.'],
+['e4 e5 Nc3','Vienna Game','Kembangkan kuda dan siapkan f4.'],
+['e4 c5','Sicilian Defense','Hitam melawan d4 dari sayap; permainan tajam.'],
+['e4 e6','French Defense','Hitam menyiapkan d5 dan menyerang pusat dengan c5.'],
+['e4 c6','Caro-Kann Defense','Hitam menyiapkan d5 dengan struktur kuat.'],
+['e4 d5','Scandinavian Defense','Hitam langsung menantang e4.'],
+['e4 d6','Pirc Defense','Hitam membiarkan pusat Putih, lalu menyerangnya.'],
+['e4 g6','Modern Defense','Gajah hitam ke g7 menekan diagonal panjang.'],
+['e4 Nf6',"Alekhine's Defense",'Hitam memancing bidak pusat maju.'],
+['d4 d5 c4',"Queen's Gambit",'Ajak Hitam melepas pusat demi c4.'],
+['d4 d5 c4 e6',"Queen's Gambit Declined",'Hitam mempertahankan d5 dengan kokoh.'],
+['d4 d5 c4 dxc4',"Queen's Gambit Accepted",'Putih merebut pusat dan mengambil kembali bidak.'],
+['d4 d5 c4 c6','Slav Defense','Hitam menjaga d5 tanpa mengurung gajah c8.'],
+['d4 d5 Bf4','London System','Susunan mudah: Bf4, e3, Nf3, c3.'],
+['d4 Nf6 Bf4','London System','Susunan mudah: Bf4, e3, Nf3, c3.'],
+['d4 d5 Nf3 Nf6 Bf4','London System','Susunan mudah: Bf4, e3, Nf3, c3.'],
+['d4 Nf6 c4 g6',"King's Indian / Grunfeld",'Hitam menyerang pusat dengan gajah di g7.'],
+['d4 Nf6 c4 g6 Nc3 Bg7',"King's Indian Defense",'Hitam rokade, lalu menyerang dengan e5 atau c5.'],
+['d4 Nf6 c4 g6 Nc3 d5','Grunfeld Defense','Hitam langsung menghantam pusat.'],
+['d4 Nf6 c4 e6 Nc3 Bb4','Nimzo-Indian Defense','Hitam mengikat kuda c3 untuk mengontrol e4.'],
+['d4 Nf6 c4 e6 Nf3 b6',"Queen's Indian Defense",'Hitam mengontrol e4 lewat gajah di b7.'],
+['d4 f5','Dutch Defense','Hitam merebut e4, tetapi hati-hati dengan raja.']];
+const infoBuka=document.createElement('div');
+infoBuka.id='pembukaan';infoBuka.className='kartu';$('status').after(infoBuka);
+function tampilPembukaan(){
+ infoBuka.hidden=tab!='main';
+ const l=game.history().join(' ')+' ';
+ const o=PEMBUKAAN.filter(([u])=>l.startsWith(u+' ')).sort((a,b)=>b[0].length-a[0].length)[0];
+ infoBuka.innerHTML=o?`<b>Pembukaan: ${o[1]}</b><br>${o[2]}`:l.trim()?'<b>Pembukaan: di luar daftar</b><br>Kembangkan perwira, kuasai pusat, dan amankan raja.':'<b>Pembukaan</b><br>Namanya muncul setelah langkah pertama.';
+}
+const PANDUAN=[
+['Early game (pembukaan)',['Putih pemula: coba Italian Game (1.e4 e5 2.Nf3 Nc6 3.Bc4) atau London System (d4, Bf4, e3, Nf3).','Hitam melawan 1.e4: jawab e5 atau c6 (Caro-Kann). Melawan 1.d4: jawab d5.','Kembangkan kuda dan gajah, lalu rokade. Hindari menggerakkan buah yang sama dua kali tanpa alasan.','Trik: jika menteri lawan ke h5 dan mengincar f7 (ancaman mat cepat), jaga e5 dulu dengan Nc6, lalu usir menteri dengan g6.']],
+['Mid game (permainan tengah)',['Cari buah lawan yang tidak terjaga sebelum menyusun rencana.','Trik taktik: garpu (satu buah menyerang dua), pin (buah tidak bisa bergerak), dan skewer.','Aktifkan perwira terburuk Anda dan tempatkan benteng di lajur terbuka.','Jika unggul materi, tukar perwira agar lebih mudah menang.']],
+['End game (permainan akhir)',['Aktifkan raja dan bawa ke pusat.','Dorong bidak bebas, dan letakkan benteng di belakang bidak tersebut.','Pelajari oposisi raja dan mat dengan menteri atau benteng.','Hati-hati pat: pastikan raja lawan masih punya langkah jika tidak diskak.']]];
+const panduanHtml=()=>'<h2>Tips dan trik</h2>'+PANDUAN.map(([j,l],i)=>`<details class="kartu"${i?'':' open'}><summary><b>${j}</b></summary>${daftarHtml(l)}</details>`).join('');
+
 function gambar(){
+ tampilPembukaan();
  const f=[...'abcdefgh'],n=[...'87654321'];
  if(saya=='b'){f.reverse();n.reverse()}
  const bisa=pilih?game.moves({square:pilih,verbose:true}).map(m=>m.to):[];
@@ -161,6 +213,7 @@ function buka(t){
   const s=salahSemua();
   if(s.length){html=kartu(`${s.length} soal dari kesalahan Anda. <button id="soal">Soal berikutnya</button>`)+`<div class="kartu" id="bantuan" hidden><button id="hint">Petunjuk</button> <button id="tips">Tips</button><div id="jawab" aria-live="polite"></div></div>`;buka.soal=s}
   else html=kartu('Belum ada soal. Soal dibuat otomatis dari kesalahan Anda.');
+  html+=panduanHtml();
  }
  if(t=='kebiasaan'){
   const s=salahSemua().reverse().slice(0,10);buka.salah=s;
