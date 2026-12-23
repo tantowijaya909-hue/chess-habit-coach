@@ -21,6 +21,19 @@
 <canvas id="grafik" hidden></canvas>
 </section>
 </main>
+<dialog id="auth" aria-labelledby="auth-judul">
+<form id="auth-form">
+<h2 id="auth-judul">Masuk</h2>
+<fieldset id="auth-isian">
+<label>Email<input id="email" type="email" autocomplete="email" required></label>
+<label>Password<input id="sandi" type="password" autocomplete="current-password" minlength="6" required></label>
+<button id="auth-kirim">Masuk</button>
+<button type="button" id="auth-ganti">Belum punya akun? Daftar</button>
+</fieldset>
+<p id="auth-pesan" role="status"></p>
+<button type="button" id="tamu">Lanjut tanpa akun</button>
+</form>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script type="module" src="app.js"></script>
