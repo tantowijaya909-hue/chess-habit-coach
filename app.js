@@ -225,7 +225,10 @@ async function sinkron() {
 }
 $('login').onclick=async()=>{
  if(!db)return status('Supabase belum diisi di app.js. Data disimpan di perangkat ini.');
- if($('login').textContent=='Keluar'){await db.auth.signOut();data=[];simpanLokal();return location.reload()}
+if ($('login').textContent == 'Keluar') {
+  await db.auth.signOut();
+  return location.reload();
+}
  const email=prompt('Email Anda');
  if(!email)return;
  const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin}});
