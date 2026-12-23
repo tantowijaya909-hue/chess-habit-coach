@@ -48,6 +48,7 @@ function gambar(){
  const f=[...'abcdefgh'],n=[...'87654321'];
  if(saya=='b'){f.reverse();n.reverse()}
  const bisa=pilih?game.moves({square:pilih,verbose:true}).map(m=>m.to):[];
+ const akhir=game.history({verbose:true}).at(-1),jejak=akhir&&akhir.color!=saya?akhir:null;
  $('papan').replaceChildren(...n.flatMap((r,i)=>f.map((k,j)=>{
   const sq=k+r,x=game.get(sq),b=document.createElement('button');
   b.className=[(i+j)%2?'g':'',x?x.color:'',sq==pilih?'pilih':'',bisa.includes(sq)?'bisa':''].join(' ');
