@@ -51,7 +51,7 @@ function gambar(){
  const akhir=game.history({verbose:true}).at(-1),jejak=akhir&&akhir.color!=saya?akhir:null;
  $('papan').replaceChildren(...n.flatMap((r,i)=>f.map((k,j)=>{
   const sq=k+r,x=game.get(sq),b=document.createElement('button');
-  b.className=[(i+j)%2?'g':'',x?x.color:'',sq==pilih?'pilih':'',bisa.includes(sq)?'bisa':''].join(' ');
+  b.className=[(i+j)%2?'g':'',x?x.color:'',sq==pilih?'pilih':'',bisa.includes(sq)?'bisa':'',sq==jejak?.from?'asal':'',sq==jejak?.to?'tujuan':''].join(' ');
   b.innerHTML=(x?`<svg viewBox="0 0 45 45">${G[x.type]}</svg>`:'')+(j?'':`<em>${r}</em>`)+(i==7?`<em class="h">${k}</em>`:'');
   b.setAttribute('aria-label',sq);
   b.onclick=()=>klik(sq);
