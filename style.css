@@ -160,3 +160,12 @@ html{scrollbar-gutter:stable}
 #garis{width:100%;margin-bottom:10px}
 .urutan span{display:inline-block;padding:1px 4px;border-radius:5px}
 .urutan span.kini{background:#2563eb;color:#fff;font-weight:700}
+
+/* Training: papan diam, hanya bagian bawah yang bergulir */
+@media(max-width:899px){
+ body[data-tab=latihan]{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+ body[data-tab=latihan] header{flex:none}
+ body[data-tab=latihan] main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+ body[data-tab=latihan] #papan{flex:none;align-self:center}
+ body[data-tab=latihan] section{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+}
