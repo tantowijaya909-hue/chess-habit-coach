@@ -118,3 +118,37 @@ body[data-tab=progres] #isi{display:contents}
 /* Pembukaan dan panduan */
 #pembukaan{margin:0 0 10px}
 summary{cursor:pointer}
+
+/* Penilaian langkah */
+.k-brilian{--k:#0d9488}.k-buku{--k:#a16207}.k-terbaik{--k:#16a34a}.k-sangat{--k:#2f855a}.k-bagus{--k:#64748b}.k-akurat{--k:#ca8a04}.k-terlewat{--k:#db2777}.k-salah{--k:#ea580c}.k-blunder{--k:#dc2626}
+.lencana{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--k);color:#fff;font:800 12px/1 system-ui,sans-serif}
+#papan button.jejakk{box-shadow:inset 0 0 0 99px color-mix(in srgb,var(--k) 55%,transparent)}
+#papan button.petunjuk{box-shadow:inset 0 0 0 4px #2563eb,inset 0 0 0 99px #3b82f655}
+#papan .lencana{position:absolute;z-index:1;top:2%;right:2%;width:42%;height:42%;font-size:2.8cqw;border:1px solid #fff;pointer-events:none;animation:letup .25s ease-out}
+@keyframes letup{from{transform:scale(.3)}70%{transform:scale(1.2)}}
+
+/* Game Analysis dan Training */
+.ringkas .skor{display:block;font-size:30px;line-height:1.1}
+.ringkas ul{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:10px 0;padding:0;list-style:none}
+.ringkas li{display:flex;align-items:center;gap:8px;font-size:13px}
+.ringkas li b{margin-left:auto}
+.kartu button.utama{background:#2563eb;border-color:var(--accent)}
+.ringkas button{width:100%}
+.detail{display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px;color:var(--muted)}
+.detail>span{flex:1;min-width:0}
+.detail b{color:var(--text)}
+.detail button{width:100%;margin:0}
+.geser{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.geser button{margin:0}
+.kendali{margin-top:10px;padding:12px;background:var(--raised);border:1px solid var(--line);border-radius:10px}
+.langkah{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.langkah button{display:grid;grid-template-columns:1fr 24px 8.5em;align-items:center;gap:10px;width:100%;text-align:left;font-variant-numeric:tabular-nums}
+.langkah button.dipilih{outline:2px solid var(--accent);outline-offset:-2px;background:#1e3a5f}
+#keanalisis{width:100%;margin-top:10px}
+@media(max-width:899px){
+ body[data-tab=analisis] #status{position:static;padding:8px 0 0}
+ body[data-tab=analisis] #status:empty{display:none}
+ body[data-tab=analisis] section{padding-top:0}
+ body[data-tab=analisis] .kendali{position:sticky;top:0;z-index:2}
+ body[data-tab=analisis] .langkah button{scroll-margin-top:170px}
+}
