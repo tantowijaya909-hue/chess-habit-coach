@@ -169,3 +169,21 @@ html{scrollbar-gutter:stable}
  body[data-tab=latihan] #papan{flex:none;align-self:center}
  body[data-tab=latihan] section{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 }
+
+/* Training ringkas: semua kotak muat tanpa digulir */
+body[data-tab=latihan] section{padding:10px;font-size:13px;line-height:1.4}
+body[data-tab=latihan] section button,body[data-tab=latihan] select{min-height:36px;padding:4px 8px;font-size:13px}
+body[data-tab=latihan] #status{margin:0 0 6px}
+body[data-tab=latihan] .pilihan{margin:0}
+body[data-tab=latihan] .kartu{margin-top:6px;padding:8px 10px}
+.aksi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}
+.kartu .aksi button{margin:0}
+.aksi button[aria-pressed=true]{background:#2563eb;border-color:var(--accent)}
+#asal{align-items:center}
+#jawab:empty{display:none}
+.baris{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;margin-top:8px}
+body[data-tab=latihan] .baris button{font-size:22px}
+body[data-tab=latihan] .baris #garis{margin:0}
+.kartu .aksi:first-child{margin-top:0}
+#cerita{min-height:5.6em}
+@media(max-width:899px){body[data-tab=latihan] #papan{width:min(100%,var(--papan),max(200px,100svh - 440px))}}
