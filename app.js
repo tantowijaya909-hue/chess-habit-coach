@@ -136,6 +136,37 @@ const pustakaHtml=()=>`<select id="garis" aria-label="Pilih pembukaan atau perta
 <div class="navigasi"><button data-maju="-1" aria-label="Langkah sebelumnya">←</button><span id="hitung"></span><button data-maju="1" aria-label="Langkah selanjutnya">→</button></div>
 <div class="kartu" id="cerita" aria-live="polite"></div><div class="kartu urutan" id="urutan"></div><div class="kartu" id="teori"></div>`;
 const pilihanLatih=()=>`<div class="geser pilihan">${[['soal','Soal latihan'],['pustaka','Pembukaan & pertahanan']].map(([k,n])=>`<button data-sub="${k}" aria-pressed="${subLatih==k}">${n}</button>`).join('')}</div>`;
+// Variasi teori tambahan yang juga dihitung sebagai langkah buku
+const VARIASI=[
+'e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 d6 O-O','e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5 c6','e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6','e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6 c3','e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5',
+'e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 d4 Nd6','e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O f6','e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Be3 Qf6 c3','e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 O-O O-O','e4 e5 Bc4 Nf6 d3 c6 Nf3 d5','e4 e5 Nc3 Nc6 Bc4 Nf6 d3',
+'e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5','e4 c5 Nf3 e6 d4 cxd4 Nxd4 a6','e4 c5 Nf3 Nc6 Bb5 g6','e4 c5 c3 d5 exd5 Qxd5 d4 Nf6','e4 c5 c3 Nf6 e5 Nd5 d4 cxd4','e4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7',
+'e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7','e4 e6 d4 d5 Nc3 Bb4 e5 c5','e4 e6 d4 d5 Nd2 c5','e4 e6 d4 d5 exd5 exd5','e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5','e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3','e4 c6 Nc3 d5 Nf3 Bg4',
+'e4 d5 exd5 Nf6 d4 Nxd5','e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6','d4 d5 c4 e6 Nf3 Nf6 Nc3 Be7','d4 d5 c4 c6 Nc3 Nf6 e3 e6 Nf3','d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5',
+'d4 d5 Nf3 Nf6 Bf4 e6 e3 Bd6 Bg3 O-O','d4 d5 Bf4 c5 e3 Nc6 c3 Nf6 Nd2','d4 Nf6 Bf4 e6 e3 c5 c3','d4 Nf6 Bf4 g6 Nf3 Bg7 e3 O-O','d4 Nf6 c4 e6 Nf3 d5 Nc3',
+'c4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7','c4 Nf6 Nc3 e6 e4 d5','Nf3 d5 g3 Nf6 Bg2 e6 O-O Be7','Nf3 Nf6 c4 g6 g3 Bg7 Bg2 O-O'];
+// Dicocokkan lewat posisi, sehingga urutan langkah yang berbeda tetap dikenali
+const kunciPosisi=c=>c.fen().split(' ').slice(0,3).join(' ');
+let posisiBuku;
+function adalahBuku(fen,san){
+ if(!posisiBuku){
+  posisiBuku=new Set();
+  for(const urut of [...PEMBUKAAN.map(x=>x[0]),...PUSTAKA.map(x=>x[2]),...VARIASI]){const c=new Chess();for(const s of urut.split(' ')){c.move(s);posisiBuku.add(kunciPosisi(c))}}
+ }
+ const c=new Chess(fen);c.move(san);
+ return posisiBuku.has(kunciPosisi(c));
+}
+// Terapkan aturan buku ke riwayat, termasuk permainan yang sudah tersimpan
+function rapikan(){
+ for(const g of data){
+  if(!g.moves?.length)continue;
+  for(const m of g.moves){
+   m.buku=adalahBuku(m.fen,m.san);
+   if(m.buku){m.rugi=0;m.label='Buku';m.tags=m.tags.filter(t=>TAG[t][0])}
+  }
+  g.akurasi=Math.round(g.moves.reduce((s,m)=>s+100*Math.exp(-m.rugi/200),0)/g.moves.length);
+ }
+}
 function pilihLangkah(i){
  const g=data.at(-1);if(!g)return;
  const h=riwayat(g);
@@ -240,7 +271,7 @@ const KELAS={
  salah:['Kesalahan','?','Posisi Anda memburuk cukup banyak.'],
  blunder:['Blunder','??','Kerugian besar, misalnya kehilangan buah atau permainan.']};
 const kelas=m=>{
- if(m.buku&&m.rugi<50)return'buku';
+ if(m.buku||(m.fen&&adalahBuku(m.fen,m.san)))return'buku';
  if(m.brilian)return'brilian';
  if(m.san==m.saran)return'terbaik';
  if(m.tags.includes('mat')&&m.rugi<250)return'terlewat';
@@ -298,7 +329,7 @@ async function jawabSoal(m){
   const awal=await mesin(s.fen,11);
   const akhir=game.isGameOver()?{skor:game.isCheckmate()?-1000:0}:await mesin(game.fen(),11);
   if(soal!==s||!dinilai)return;
-  const k=kelas({san:jalan.san,saran:s.saran,tags:[],rugi:Math.max(0,awal.skor+akhir.skor)});
+  const k=kelas({fen:s.fen,san:jalan.san,saran:s.saran,tags:[],rugi:Math.max(0,awal.skor+akhir.skor)});
   tanda={from:m.from,to:m.to,k};gambar();status(`${jalan.san}: ${KELAS[k][0]}. Belum yang terbaik, tekan Coba lagi.`);
  }catch(e){if(soal===s)status('Belum tepat, tekan Coba lagi.')}
 }
@@ -342,16 +373,15 @@ async function analisis(){
   if(/[kq]/.test(m.flags))tags.push('rokade');
   if(ke<=10&&rugi<50&&'nb'.includes(m.piece)&&'18'.includes(m.from[1]))tags.push('kembang');
   if(ke<=10&&rugi<50&&m.piece=='p'&&/[de][45]/.test(m.to))tags.push('pusat');
-  const urutan=h.slice(0,i+1).map(x=>x.san).join(' ')+' ';
   const NILAI={p:1,n:3,b:3,r:5,q:9,k:0};
-  const buku=PEMBUKAAN.some(([u])=>(u+' ').startsWith(urutan));
+  const buku=adalahBuku(m.before,m.san);
   const brilian=rugi<20&&'nbrq'.includes(m.piece)&&balasan?.slice(2,4)==m.to&&NILAI[m.piece]-(NILAI[m.captured]||0)>=2;
   const data1={no:ke,san:m.san,rugi,tags,fen:m.before,best,saran:saran.san,buku,brilian};
   moves.push({...data1,label:KELAS[kelas(data1)][0]});
  });
  const akurasi=Math.round(moves.reduce((a,m)=>a+100*Math.exp(-m.rugi/200),0)/moves.length);
  const g={id:crypto.randomUUID(),tanggal:new Date().toISOString(),pgn:game.pgn(),warna:saya,akurasi,moves};
- data.push(g);simpanLokal();tersimpan=true;sibuk=false;
+ data.push(g);rapikan();simpanLokal();tersimpan=true;sibuk=false;
  sinkron();buka('analisis');
 }
 
@@ -475,6 +505,7 @@ async function sinkron() {
     (a, b) => a.tanggal.localeCompare(b.tanggal)
   );
 
+  rapikan();
   simpanLokal();
 
   const { error: simpanError } = await db
@@ -546,5 +577,6 @@ db?.auth.onAuthStateChange((peristiwa,sesi)=>{
  else if(peristiwa=='INITIAL_SESSION')bukaAuth();
 });
 if(!db)bukaAuth();
+rapikan();
 buka('main');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
