@@ -31,12 +31,12 @@ const solusi=tags=>{const t=tags.find(x=>SOLUSI[x]);return t?SOLUSI[t]:UMUM};
 const daftarHtml=l=>`<ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`;
 const salahSemua=()=>data.flatMap(g=>g.moves.filter(m=>m.rugi>=100).map(m=>({...m,warna:g.warna,gid:g.id}))).reverse();
 function mulaiSoal(s){
- soal=s;tingkatHint=0;petunjuk=[];tanda=null;dinilai=false;pilih=null;game=new Chess(s.fen);saya=s.warna;gambar();
+ soal=s;tingkatHint=0;nomorTips=0;petunjuk=[];tanda=null;dinilai=false;pilih=null;game=new Chess(s.fen);saya=s.warna;gambar();
  status(`Cari langkah terbaik untuk ${s.warna=='w'?'Putih':'Hitam'}.`);
  const k=kelas(s),n=(buka.soal||[]).findIndex(x=>x.fen==s.fen&&x.san==s.san);
  if(n>=0)urut=n;
  $('bantuan').hidden=false;$('jawab').textContent='';
- $('asal').innerHTML=`${lencana(k)}<span><b>Soal ${urut+1} dari ${buka.soal.length}</b><br>Di permainan, Anda memainkan ${s.san} (${KELAS[k][0]}).</span>`;
+ $('asal').innerHTML=`${lencana(k)}<span><b>Soal ${urut+1}/${buka.soal.length}</b> · Anda: ${s.san} (${KELAS[k][0]})</span>`;
  $('keanalisis').hidden=s.gid!=data.at(-1)?.id;
 }
 // Semua langkah permainan (Anda dan lawan) dibaca dari PGN
@@ -117,24 +117,26 @@ const PUSTAKA=[
 [D,'Nimzo-Indian','d4 Nf6 c4 e6 Nc3 Bb4 e3 O-O Bd3 d5 Nf3 c5','Mengikat kuda c3 untuk mengontrol e4.','Siap menukar gajah agar bidak Putih rangkap.','Putih: jaga struktur dan manfaatkan pasangan gajah.'],
 [D,'Grunfeld Defense','d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7','Membiarkan pusat besar lalu menyerangnya.','Tekan d4 dengan Bg7 dan c5.','Putih: dukung pusat dengan perwira dan majukan d5 pada waktunya.'],
 [D,'Dutch Defense','d4 f5 g3 Nf6 Bg2 e6 Nf3 Be7 O-O O-O','Mengontrol e4 sejak awal.','Cari inisiatif di sayap raja, tetapi jaga diagonal raja.','Putih: g3 dan Bg2, lalu buka pusat.']];
-let subLatih='soal',garis=0,ply=0;
+let subLatih='soal',garis=0,ply=0,info='langkah',nomorTips=0;
 function pelajari(i){
- ply=i;const [,,urut,ide,pakai,tangkal]=PUSTAKA[garis],langkah=urut.split(' ');
+ ply=i;const langkah=PUSTAKA[garis][2].split(' ');
  game=new Chess();let j=null,fen='';
  for(const s of langkah.slice(0,ply)){fen=game.fen();j=game.move(s)}
  saya=PUSTAKA[garis][0]==P?'w':'b';tanda=j?{from:j.from,to:j.to,k:'lawan'}:null;gambar();
- const no=x=>x%2?'':`${x/2+1}.`;
- const cerita=j?`${j.color=='w'?'Putih':'Hitam'} memainkan <b>${j.san}</b>. Langkah ini ${alasan(fen,j.from+j.to+(j.promotion||'')).replaceAll(' Anda','').replace('keunggulannya baru terlihat beberapa langkah ke depan menurut hitungan Stockfish.','menyiapkan langkah berikutnya dalam garis utama.')}`:'Tekan → untuk mulai mempelajari langkahnya.';
- $('cerita').innerHTML=cerita;
- $('urutan').innerHTML=langkah.map((s,x)=>`<span class="${x==ply-1?'kini':''}">${no(x)}${s}</span>`).join(' ');
- $('teori').innerHTML=`<b>Ide</b><br>${ide}<br><b>Cara memakai</b><br>${pakai}<br><b>Cara melawan</b><br>${tangkal}`;
+ const alasanUmum=j?alasan(fen,j.from+j.to+(j.promotion||'')).replaceAll(' Anda','').replace('keunggulannya baru terlihat beberapa langkah ke depan menurut hitungan Stockfish.','menyiapkan langkah berikutnya dalam garis utama.'):'';
+ const nomor=j?Math.ceil(ply/2)+(j.color=='w'?'.':'...'):'';
+ buka.cerita=j?`<b>${nomor} ${j.san}</b> (${ply}/${langkah.length}). Langkah ini ${alasanUmum}`:`Tekan → untuk mulai. Ada ${langkah.length} langkah.`;
+ tulisInfo();
  document.querySelector('[data-maju="-1"]').disabled=ply==0;
  document.querySelector('[data-maju="1"]').disabled=ply==langkah.length;
- $('hitung').textContent=`Langkah ${ply} dari ${langkah.length}`;
 }
-const pustakaHtml=()=>`<select id="garis" aria-label="Pilih pembukaan atau pertahanan">${[P,H,D].map(k=>`<optgroup label="${k}">${PUSTAKA.map((x,i)=>x[0]==k?`<option value="${i}"${i==garis?' selected':''}>${x[1]}</option>`:'').join('')}</optgroup>`).join('')}</select>
-<div class="navigasi"><button data-maju="-1" aria-label="Langkah sebelumnya">←</button><span id="hitung"></span><button data-maju="1" aria-label="Langkah selanjutnya">→</button></div>
-<div class="kartu" id="cerita" aria-live="polite"></div><div class="kartu urutan" id="urutan"></div><div class="kartu" id="teori"></div>`;
+function tulisInfo(){
+ const [,,,ide,pakai,lawan]=PUSTAKA[garis];
+ $('cerita').innerHTML={langkah:buka.cerita,ide,pakai,lawan}[info];
+ document.querySelectorAll('[data-info]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.info==info));
+}
+const pustakaHtml=()=>`<div class="baris"><button data-maju="-1" aria-label="Langkah sebelumnya">←</button><select id="garis" aria-label="Pilih pembukaan atau pertahanan">${[P,H,D].map(k=>`<optgroup label="${k}">${PUSTAKA.map((x,i)=>x[0]==k?`<option value="${i}"${i==garis?' selected':''}>${x[1]}</option>`:'').join('')}</optgroup>`).join('')}</select><button data-maju="1" aria-label="Langkah selanjutnya">→</button></div>
+<div class="kartu"><div class="aksi">${[['langkah','Langkah'],['ide','Ide'],['pakai','Pakai'],['lawan','Lawan']].map(([k,n])=>`<button data-info="${k}">${n}</button>`).join('')}</div><div id="cerita" aria-live="polite"></div></div>`;
 const pilihanLatih=()=>`<div class="geser pilihan">${[['soal','Soal latihan'],['pustaka','Pembukaan & pertahanan']].map(([k,n])=>`<button data-sub="${k}" aria-pressed="${subLatih==k}">${n}</button>`).join('')}</div>`;
 // Variasi teori tambahan yang juga dihitung sebagai langkah buku
 const VARIASI=[
@@ -253,11 +255,6 @@ function tampilPembukaan(){
  const o=PEMBUKAAN.filter(([u])=>l.startsWith(u+' ')).sort((a,b)=>b[0].length-a[0].length)[0];
  infoBuka.innerHTML=o?`<b>Pembukaan: ${o[1]}</b><br>${o[2]}`:l.trim()?'<b>Pembukaan: di luar daftar</b><br>Kembangkan perwira, kuasai pusat, dan amankan raja.':'<b>Pembukaan</b><br>Namanya muncul setelah langkah pertama.';
 }
-const PANDUAN=[
-['Early game (pembukaan)',['Putih pemula: coba Italian Game (1.e4 e5 2.Nf3 Nc6 3.Bc4) atau London System (d4, Bf4, e3, Nf3).','Hitam melawan 1.e4: jawab e5 atau c6 (Caro-Kann). Melawan 1.d4: jawab d5.','Kembangkan kuda dan gajah, lalu rokade. Hindari menggerakkan buah yang sama dua kali tanpa alasan.','Trik: jika menteri lawan ke h5 dan mengincar f7 (ancaman mat cepat), jaga e5 dulu dengan Nc6, lalu usir menteri dengan g6.']],
-['Mid game (permainan tengah)',['Cari buah lawan yang tidak terjaga sebelum menyusun rencana.','Trik taktik: garpu (satu buah menyerang dua), pin (buah tidak bisa bergerak), dan skewer.','Aktifkan perwira terburuk Anda dan tempatkan benteng di lajur terbuka.','Jika unggul materi, tukar perwira agar lebih mudah menang.']],
-['End game (permainan akhir)',['Aktifkan raja dan bawa ke pusat.','Dorong bidak bebas, dan letakkan benteng di belakang bidak tersebut.','Pelajari oposisi raja dan mat dengan menteri atau benteng.','Hati-hati pat: pastikan raja lawan masih punya langkah jika tidak diskak.']]];
-const panduanHtml=()=>'<h2>Tips dan trik</h2>'+PANDUAN.map(([j,l],i)=>`<details class="kartu"${i?'':' open'}><summary><b>${j}</b></summary>${daftarHtml(l)}</details>`).join('');
 
 // Penilaian langkah: [nama, simbol, penjelasan]
 const KELAS={
@@ -330,8 +327,8 @@ async function jawabSoal(m){
   const akhir=game.isGameOver()?{skor:game.isCheckmate()?-1000:0}:await mesin(game.fen(),11);
   if(soal!==s||!dinilai)return;
   const k=kelas({fen:s.fen,san:jalan.san,saran:s.saran,tags:[],rugi:Math.max(0,awal.skor+akhir.skor)});
-  tanda={from:m.from,to:m.to,k};gambar();status(`${jalan.san}: ${KELAS[k][0]}. Belum yang terbaik, tekan Coba lagi.`);
- }catch(e){if(soal===s)status('Belum tepat, tekan Coba lagi.')}
+  tanda={from:m.from,to:m.to,k};gambar();status(`${jalan.san}: ${KELAS[k][0]}. Belum yang terbaik, tekan Ulangi.`);
+ }catch(e){if(soal===s)status('Belum tepat, tekan Ulangi.')}
 }
 async function balas(){
  if(sibuk)return;
@@ -404,9 +401,8 @@ function buka(t){
  }
  if(t=='latihan'){
   const s=salahSemua();buka.soal=s;urut=0;
-  if(s.length)html=`<div class="kartu" id="bantuan"><div id="asal" class="detail"></div><div class="geser"><button id="hint">Petunjuk</button><button id="tips">Tips</button><button id="ulang">Coba lagi</button><button id="soal" class="utama">Soal berikutnya</button></div><div id="jawab" aria-live="polite"></div><button id="keanalisis">Lihat di Game Analysis</button></div>`;
+  if(s.length)html=`<div class="kartu" id="bantuan"><div id="asal" class="detail"></div><div class="aksi"><button id="hint">Petunjuk</button><button id="tips">Tips</button><button id="ulang">Ulangi</button><button id="soal" class="utama">Lanjut</button></div><div id="jawab" aria-live="polite"></div><button id="keanalisis">Lihat di Game Analysis</button></div>`;
   else html=kartu('Belum ada soal. Soal dibuat otomatis dari kesalahan Anda.');
-  html+=panduanHtml();
   html=pilihanLatih()+(subLatih=='pustaka'?pustakaHtml():html);
  }
  if(t=='kebiasaan'){
@@ -449,6 +445,7 @@ $('isi').onclick=e=>{
  const latihSoal=s=>{subLatih='soal';buka('latihan');if(s)mulaiSoal(s)};
  if(b.dataset.sub){subLatih=b.dataset.sub;buka('latihan')}
  if(b.dataset.maju)pelajari(ply+ +b.dataset.maju);
+ if(b.dataset.info){info=b.dataset.info;tulisInfo()}
  if(geser)pilihLangkah(posisi+ +geser);
  if(latih!==undefined)latihSoal(buka.salah[latih]);
  if(id=='soal')mulaiSoal(buka.soal[(urut+1)%buka.soal.length]);
@@ -459,14 +456,14 @@ $('isi').onclick=e=>{
   tingkatHint++;petunjuk=tingkatHint>1?[dari,ke]:[dari];pilih=null;gambar();
   $('jawab').textContent=tingkatHint>1?`Jalankan ${buah} dari ${dari} ke ${ke}. Alasannya, langkah ini ${alasan(soal.fen,soal.best)}`:`Coba gerakkan ${buah} di ${dari}. Tekan lagi untuk melihat tujuannya.`;
  }
- if(id=='tips'&&soal)$('jawab').innerHTML=daftarHtml(solusi(soal.tags));
+ if(id=='tips'&&soal){const t=solusi(soal.tags);$('jawab').textContent='Tips: '+t[nomorTips++%t.length]}
 };
 document.addEventListener('keydown',e=>{
  if(tab=='analisis'&&!$('auth').open&&(e.key=='ArrowLeft'||e.key=='ArrowRight')){e.preventDefault();pilihLangkah(posisi+(e.key=='ArrowLeft'?-1:1))}
  const d=e.key=='ArrowLeft'?-1:e.key=='ArrowRight'?1:0;
  if(d&&tab=='latihan'&&subLatih=='pustaka'&&!$('auth').open&&e.target.id!='garis'){e.preventDefault();pelajari(Math.max(0,Math.min(PUSTAKA[garis][2].split(' ').length,ply+d)))}
 });
-$('isi').onchange=e=>{if(e.target.id=='garis'){garis=+e.target.value;pelajari(0)}};
+$('isi').onchange=e=>{if(e.target.id=='garis'){garis=+e.target.value;info='langkah';pelajari(0)}};
 function baru(){tanda=null;nomor++;game=new Chess();saya='w';sibuk=false;tersimpan=false;pilih=null;gambar();status('Giliran Anda.')}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>buka(b.dataset.t));
 $('baru').onclick=baru;
