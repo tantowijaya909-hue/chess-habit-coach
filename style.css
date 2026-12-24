@@ -137,5 +137,16 @@ summary{cursor:pointer}
 .panah svg{width:100%;height:100%}
 .panah path{fill:none;stroke:var(--k);stroke-width:.16;stroke-linecap:round;opacity:.75}
 .panah polygon{fill:var(--k);opacity:.85}
-.balon{position:absolute;z-index:3;padding:.35em .7em;background:#fff;color:var(--k);border:2px solid var(--k);border-radius:8px;font:800 clamp(12px,3.8cqw,19px)/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 10px #0006;pointer-events:none}
 .kartu button.utama{background:#2563eb;border-color:var(--accent)}
+.keterangan{min-height:8em;font-size:14px;margin-bottom:10px;align-content:flex-start;flex-wrap:nowrap}
+
+/* Ukuran papan hanya bergantung pada layar, sama di semua menu dan langkah */
+html{scrollbar-gutter:stable}
+:root{--papan:min(560px,100vw - 24px,max(240px,100svh - 380px))}
+#papan{width:min(100%,var(--papan));aspect-ratio:1;height:auto;min-width:0;min-height:0;align-self:start}
+#papan button{overflow:hidden}
+@media(min-width:900px){
+ :root{--papan:max(320px,min(560px,100svh - 100px,100vw - 600px))}
+ main{grid-template-columns:var(--papan) minmax(280px,1fr)}
+ #papan{width:var(--papan);min-width:0}
+}
