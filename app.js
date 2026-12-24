@@ -94,6 +94,48 @@ function ceritaLawan(m){
  }
  return isi.join(' ');
 }
+// Pustaka: [kelompok, nama, garis utama, ide, cara memakai, cara melawan]
+const P='Pembukaan Putih',H='Pertahanan Hitam lawan 1.e4',D='Pertahanan Hitam lawan 1.d4';
+const PUSTAKA=[
+[P,'Italian Game','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O','Gajah mengincar titik lemah f7.','Siapkan c3 dan d3, rokade, lalu dorong d4 saat sudah siap.','Hitam: kembangkan Bc5 dan Nf6, jaga f7, lalu rokade cepat.'],
+[P,'Ruy Lopez','e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O','Menekan kuda c6 yang menjaga e5.','Pertahankan gajah, perkuat e4, lalu bangun pusat dengan c3 dan d4.','Hitam: usir gajah dengan a6 dan b5, lalu pertahankan e5 dengan d6.'],
+[P,'Scotch Game','e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5 Qe7 Qe2 Nd5 c4','Membuka pusat sejak awal.','Manfaatkan ruang yang lebih luas dan kembangkan perwira dengan cepat.','Hitam: tukar di d4 dan serang e4 dengan Nf6.'],
+[P,'Vienna Game','e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Nf3','Menyiapkan f4 tanpa terburu-buru.','Dorong f4 untuk membuka lajur f ke arah raja lawan.','Hitam: jawab f4 dengan d5 di pusat, jangan langsung makan.'],
+[P,"King's Gambit",'e4 e5 f4 exf4 Nf3 g5 h4 g4 Ne5','Mengorbankan bidak demi pusat dan serangan.','Cocok untuk permainan tajam; kembangkan cepat dan incar f7.','Hitam: boleh ambil bidaknya, lalu kembangkan perwira dan amankan raja.'],
+[P,"Queen's Gambit",'d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3','Menawarkan bidak sayap untuk menguasai pusat.','Tekan d5, kembangkan Nc3 dan Bg5, lalu gunakan lajur c.','Hitam: pertahankan d5 dengan e6, rokade, lalu cari c5.'],
+[P,'London System','d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 e6 Ngf3 Bd6 Bg3','Susunan kokoh yang mudah diingat.','Bentuk piramida c3, d4, e3 dan keluarkan gajah sebelum e3.','Hitam: serang pusat dengan c5 dan tawarkan tukar gajah lewat Bd6.'],
+[P,'English Opening','c4 e5 Nc3 Nf6 Nf3 Nc6 g3 d5 cxd5 Nxd5 Bg2','Mengontrol d5 dari sayap.','Gajah di g2 menekan diagonal panjang; main sabar di sayap menteri.','Hitam: rebut pusat dengan e5 dan d5.'],
+[H,'Sicilian Najdorf','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6','Menukar bidak sayap dengan bidak pusat Putih.','a6 mencegah perwira Putih ke b5 dan menyiapkan b5 atau e5.','Putih: kembangkan Be3 atau Bg5 dan serang sebelum Hitam rapi.'],
+[H,'Sicilian Dragon','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7 f3 O-O','Gajah g7 menekan diagonal panjang.','Serang sayap menteri lewat lajur c.','Putih: Be3, Qd2, rokade panjang, lalu dorong h4.'],
+[H,'French Defense','e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6','Menyerang pusat Putih dari dasarnya.','Tekan d4 dengan c5, Nc6, dan Qb6.','Putih: pertahankan d4 dengan c3 dan manfaatkan ruang di sayap raja.'],
+[H,'Caro-Kann','e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6','Kokoh dan gajah c8 tidak terkurung.','Keluarkan gajah ke f5 sebelum memainkan e6.','Putih: kejar gajah dengan Ng3 dan h4 untuk merebut ruang.'],
+[H,'Scandinavian','e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6','Langsung menantang e4.','Setelah menteri di a5, bentuk struktur c6 lalu keluarkan gajah.','Putih: Nc3 menyerang menteri dan memberi tempo pengembangan.'],
+[H,'Pirc Defense','e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O','Membiarkan Putih di pusat lalu menyerangnya.','Rokade dulu, kemudian hantam pusat dengan e5 atau c5.','Putih: jaga pusat dan kembangkan perwira dengan tenang.'],
+[H,'Petrov Defense','e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5','Membalas serangan dengan serangan.','Usir kuda dengan d6 sebelum memakan e4.','Putih: mundur ke f3, lalu tantang kuda e4.'],
+[D,'Slav Defense','d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5','Menjaga d5 tanpa mengurung gajah c8.','Ambil c4 pada saat tepat, lalu keluarkan gajah ke f5.','Putih: a4 mencegah b5, lalu ambil kembali bidak c4.'],
+[D,"King's Indian",'d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5','Fianchetto lalu serang balik pusat.','Setelah e5, cari serangan sayap raja dengan f5.','Putih: rebut ruang dan serang di sayap menteri.'],
+[D,'Nimzo-Indian','d4 Nf6 c4 e6 Nc3 Bb4 e3 O-O Bd3 d5 Nf3 c5','Mengikat kuda c3 untuk mengontrol e4.','Siap menukar gajah agar bidak Putih rangkap.','Putih: jaga struktur dan manfaatkan pasangan gajah.'],
+[D,'Grunfeld Defense','d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7','Membiarkan pusat besar lalu menyerangnya.','Tekan d4 dengan Bg7 dan c5.','Putih: dukung pusat dengan perwira dan majukan d5 pada waktunya.'],
+[D,'Dutch Defense','d4 f5 g3 Nf6 Bg2 e6 Nf3 Be7 O-O O-O','Mengontrol e4 sejak awal.','Cari inisiatif di sayap raja, tetapi jaga diagonal raja.','Putih: g3 dan Bg2, lalu buka pusat.']];
+let subLatih='soal',garis=0,ply=0;
+function pelajari(i){
+ ply=i;const [,,urut,ide,pakai,tangkal]=PUSTAKA[garis],langkah=urut.split(' ');
+ game=new Chess();let j=null,fen='';
+ for(const s of langkah.slice(0,ply)){fen=game.fen();j=game.move(s)}
+ saya=PUSTAKA[garis][0]==P?'w':'b';tanda=j?{from:j.from,to:j.to,k:'lawan'}:null;gambar();
+ const no=x=>x%2?'':`${x/2+1}.`;
+ const cerita=j?`${j.color=='w'?'Putih':'Hitam'} memainkan <b>${j.san}</b>. Langkah ini ${alasan(fen,j.from+j.to+(j.promotion||'')).replaceAll(' Anda','').replace('keunggulannya baru terlihat beberapa langkah ke depan menurut hitungan Stockfish.','menyiapkan langkah berikutnya dalam garis utama.')}`:'Tekan → untuk mulai mempelajari langkahnya.';
+ $('cerita').innerHTML=cerita;
+ $('urutan').innerHTML=langkah.map((s,x)=>`<span class="${x==ply-1?'kini':''}">${no(x)}${s}</span>`).join(' ');
+ $('teori').innerHTML=`<b>Ide</b><br>${ide}<br><b>Cara memakai</b><br>${pakai}<br><b>Cara melawan</b><br>${tangkal}`;
+ document.querySelector('[data-maju="-1"]').disabled=ply==0;
+ document.querySelector('[data-maju="1"]').disabled=ply==langkah.length;
+ $('hitung').textContent=`Langkah ${ply} dari ${langkah.length}`;
+}
+const pustakaHtml=()=>`<select id="garis" aria-label="Pilih pembukaan atau pertahanan">${[P,H,D].map(k=>`<optgroup label="${k}">${PUSTAKA.map((x,i)=>x[0]==k?`<option value="${i}"${i==garis?' selected':''}>${x[1]}</option>`:'').join('')}</optgroup>`).join('')}</select>
+<div class="navigasi"><button data-maju="-1" aria-label="Langkah sebelumnya">←</button><span id="hitung"></span><button data-maju="1" aria-label="Langkah selanjutnya">→</button></div>
+<div class="kartu" id="cerita" aria-live="polite"></div><div class="kartu urutan" id="urutan"></div><div class="kartu" id="teori"></div>`;
+const pilihanLatih=()=>`<div class="geser pilihan">${[['soal','Soal latihan'],['pustaka','Pembukaan & pertahanan']].map(([k,n])=>`<button data-sub="${k}" aria-pressed="${subLatih==k}">${n}</button>`).join('')}</div>`;
 function pilihLangkah(i){
  const g=data.at(-1);if(!g)return;
  const h=riwayat(g);
@@ -335,6 +377,7 @@ function buka(t){
   if(s.length)html=`<div class="kartu" id="bantuan"><div id="asal" class="detail"></div><div class="geser"><button id="hint">Petunjuk</button><button id="tips">Tips</button><button id="ulang">Coba lagi</button><button id="soal" class="utama">Soal berikutnya</button></div><div id="jawab" aria-live="polite"></div><button id="keanalisis">Lihat di Game Analysis</button></div>`;
   else html=kartu('Belum ada soal. Soal dibuat otomatis dari kesalahan Anda.');
   html+=panduanHtml();
+  html=pilihanLatih()+(subLatih=='pustaka'?pustakaHtml():html);
  }
  if(t=='kebiasaan'){
   const s=salahSemua().slice(0,10);buka.salah=s;
@@ -367,13 +410,15 @@ function buka(t){
  if(t=='main'){gambar();balas()}else{
   game=new Chess();saya='w';gambar();
   if(t=='analisis'&&g)pilihLangkah(0);
-  if(t=='latihan'&&buka.soal.length)mulaiSoal(buka.soal[0]);
+  if(t=='latihan'){if(subLatih=='pustaka')pelajari(0);else if(buka.soal.length)mulaiSoal(buka.soal[0])}
  }
 }
 $('isi').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const {geser,latih}=b.dataset,id=b.id;
- const latihSoal=s=>{buka('latihan');if(s)mulaiSoal(s)};
+ const latihSoal=s=>{subLatih='soal';buka('latihan');if(s)mulaiSoal(s)};
+ if(b.dataset.sub){subLatih=b.dataset.sub;buka('latihan')}
+ if(b.dataset.maju)pelajari(ply+ +b.dataset.maju);
  if(geser)pilihLangkah(posisi+ +geser);
  if(latih!==undefined)latihSoal(buka.salah[latih]);
  if(id=='soal')mulaiSoal(buka.soal[(urut+1)%buka.soal.length]);
@@ -388,7 +433,10 @@ $('isi').onclick=e=>{
 };
 document.addEventListener('keydown',e=>{
  if(tab=='analisis'&&!$('auth').open&&(e.key=='ArrowLeft'||e.key=='ArrowRight')){e.preventDefault();pilihLangkah(posisi+(e.key=='ArrowLeft'?-1:1))}
+ const d=e.key=='ArrowLeft'?-1:e.key=='ArrowRight'?1:0;
+ if(d&&tab=='latihan'&&subLatih=='pustaka'&&!$('auth').open&&e.target.id!='garis'){e.preventDefault();pelajari(Math.max(0,Math.min(PUSTAKA[garis][2].split(' ').length,ply+d)))}
 });
+$('isi').onchange=e=>{if(e.target.id=='garis'){garis=+e.target.value;pelajari(0)}};
 function baru(){tanda=null;nomor++;game=new Chess();saya='w';sibuk=false;tersimpan=false;pilih=null;gambar();status('Giliran Anda.')}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>buka(b.dataset.t));
 $('baru').onclick=baru;
