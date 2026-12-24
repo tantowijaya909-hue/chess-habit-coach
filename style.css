@@ -150,3 +150,5 @@ html{scrollbar-gutter:stable}
  main{grid-template-columns:var(--papan) minmax(280px,1fr)}
  #papan{width:var(--papan);min-width:0}
 }
+.k-lawan{--k:#7c3aed}
+.keterangan{margin:12px 0 0}
