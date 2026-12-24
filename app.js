@@ -44,8 +44,9 @@ function pilihLangkah(i){
  posisi=Math.max(0,Math.min(g.moves.length-1,i));
  const m=g.moves[posisi],k=kelas(m);
  game=new Chess(m.fen);const jalan=game.move(m.san);
- saya=g.warna;tanda={from:jalan.from,to:jalan.to,k,saran:m.rugi>=50?m.saran:''};
+ saya=g.warna;tanda={from:jalan.from,to:jalan.to,k};
  petunjuk=m.rugi>=50?[m.best.slice(0,2),m.best.slice(2,4)]:[];gambar();
+ $('detail').innerHTML=`${lencana(k)}<span><b>${m.no}. ${m.san}: ${KELAS[k][0]}</b><br>${KELAS[k][2]}${m.rugi>=50?`<br>Saran: <b>${m.saran}</b> (kotak biru). ${solusi(m.tags)[0]}`:''}</span>`;
  $('hitungan').innerHTML=`<b>${m.no}. ${m.san}</b><br>${posisi+1} dari ${g.moves.length} · akurasi ${g.akurasi}%`;
  document.querySelector('[data-geser="-1"]').disabled=posisi==0;
  document.querySelector('[data-geser="1"]').disabled=posisi==g.moves.length-1;
@@ -169,15 +170,7 @@ function gambarTanda(f,n){
  const panah=document.createElement('div');
  panah.className='panah k-'+tanda.k;
  panah.innerHTML=`<svg viewBox="0 0 8 8"><path d="M${x1} ${y1}L${ujung(.55,0)}"/><polygon points="${ujung(.25,0)} ${ujung(.65,.5)} ${ujung(.65,-.5)}"/></svg>`;
- const balon=document.createElement('div');
- const bawah=y2<1.5;
- balon.className=`balon k-${tanda.k}${bawah?' bawah':''}`;
- balon.textContent=KELAS[tanda.k][0]+(tanda.k=='brilian'?'!':'')+(tanda.saran?` · terbaik ${tanda.saran}`:'');
- balon.style.left=x2*12.5+'%';
- balon.style.top=(bawah?y2+.55:y2-.55)*12.5+'%';
- // Geser agar balon tidak terpotong di tepi papan
- balon.style.transform=`translate(-${x2*12.5}%,${bawah?0:-100}%)`;
- $('papan').append(panah,balon);
+ $('papan').append(panah);
 }
 const status=t=>$('status').textContent=t;
 
@@ -275,7 +268,7 @@ function buka(t){
  const isi=$('isi'),g=data.at(-1),kosong=kartu('Selesaikan satu permainan untuk mengisi bagian ini.');
  let html='';status('');
  if(t=='analisis'){
-  html=g?`<div class="navigasi"><button data-geser="-1" aria-label="Langkah sebelumnya">←</button><span id="hitungan" aria-live="polite"></span><button data-geser="1" aria-label="Langkah selanjutnya">→</button></div>`:kosong;
+  html=g?`<div id="detail" class="detail keterangan" aria-live="polite"></div><div class="navigasi"><button data-geser="-1" aria-label="Langkah sebelumnya">←</button><span id="hitungan" aria-live="polite"></span><button data-geser="1" aria-label="Langkah selanjutnya">→</button></div>`:kosong;
  }
  if(t=='latihan'){
   const s=salahSemua();buka.soal=s;urut=0;
