@@ -56,6 +56,26 @@ function sasaran(c,asal){
  }
  return hasil;
 }
+// Alasan langkah saran, dibaca dari apa yang berubah di papan
+function alasan(fen,u){
+ const awal=new Chess(fen),c=new Chess(fen),m=c.move(uci(u)),aku=m.color,lawan=aku=='w'?'b':'w',isi=[];
+ if(c.isCheckmate())return'langsung skakmat.';
+ const aman=!c.isAttacked(m.to,lawan);
+ if(m.captured)isi.push(`memakan ${NAMA[m.captured]} lawan di ${m.to}${aman?' tanpa bisa dibalas':HARGA[m.captured]>HARGA[m.piece]?', yang nilainya lebih tinggi daripada buah Anda':''}`);
+ if(m.promotion)isi.push(`mempromosikan bidak menjadi ${NAMA[m.promotion]}`);
+ if(c.inCheck())isi.push('memberi skak sehingga lawan harus menjawabnya');
+ if(/[kq]/.test(m.flags))isi.push('mengamankan raja lewat rokade dan mengaktifkan benteng');
+ else if(awal.isAttacked(m.from,lawan)&&aman)isi.push(`menyelamatkan ${NAMA[m.piece]} Anda yang sedang diserang`);
+ for(const x of awal.board().flat()){
+  if(!x||x.color!=aku||x.type=='k'||x.square==m.from)continue;
+  if(awal.isAttacked(x.square,lawan)&&!awal.isAttacked(x.square,aku)&&c.isAttacked(x.square,aku)){isi.push(`melindungi ${NAMA[x.type]} Anda di ${x.square}`);break}
+ }
+ const incar=sasaran(c,m.to).filter(t=>t.type!='k'&&(HARGA[t.type]>HARGA[m.promotion||m.piece]||!c.isAttacked(t.sq,lawan))).sort((x,y)=>HARGA[y.type]-HARGA[x.type]).slice(0,2);
+ if(incar.length)isi.push(`mengancam ${incar.map(t=>`${NAMA[t.type]} lawan di ${t.sq}`).join(' dan ')}${incar.length>1?' sekaligus':''}`);
+ if('nb'.includes(m.piece)&&m.from[1]==(aku=='w'?'1':'8'))isi.push(`mengembangkan ${NAMA[m.piece]} agar ikut bermain dan menguasai pusat`);
+ else if(m.piece=='p'&&/[de][45]/.test(m.to))isi.push('merebut pusat dan membuka ruang bagi perwira');
+ return isi.length?isi.slice(0,3).join(', ')+'.':'keunggulannya baru terlihat beberapa langkah ke depan menurut hitungan Stockfish.';
+}
 function ceritaLawan(m){
  const c=new Chess(m.after),aku=m.color=='w'?'b':'w',buah=NAMA[m.piece],isi=[];
  if(/[kq]/.test(m.flags))isi.push('Lawan melakukan rokade: rajanya lebih aman dan bentengnya aktif.');
@@ -85,7 +105,7 @@ function pilihLangkah(i){
  petunjuk=m?.rugi>=50?[m.best.slice(0,2),m.best.slice(2,4)]:[];gambar();
  const nomor=jalan.before.split(' ')[5]+(jalan.color=='w'?'.':'...');
  $('detail').innerHTML=m
-  ?`${lencana(k)}<span><b>Anda: ${nomor} ${jalan.san}, ${KELAS[k][0]}</b><br>${KELAS[k][2]}${m.rugi>=50?`<br>Saran: <b>${m.saran}</b> (kotak biru). ${solusi(m.tags)[0]}`:''}</span>`
+  ?`${lencana(k)}<span><b>Anda: ${nomor} ${jalan.san}, ${KELAS[k][0]}</b><br>${KELAS[k][2]}${m.rugi>=50?`<br><b>Mengapa ${m.saran}?</b> Langkah ini ${alasan(m.fen,m.best)}`:''}</span>`
   :`<span><b>Lawan: ${nomor} ${jalan.san}</b><br>${ceritaLawan(jalan)}</span>`;
  $('hitungan').innerHTML=`<b>${nomor} ${jalan.san}</b><br>${posisi+1} dari ${h.length} · akurasi ${g.akurasi}%`;
  document.querySelector('[data-geser="-1"]').disabled=posisi==0;
@@ -319,7 +339,7 @@ function buka(t){
  if(t=='kebiasaan'){
   const s=salahSemua().slice(0,10);buka.salah=s;
   html=hitung().map(([k,n])=>kartu(`<b class="${TAG[k][0]?'baik':'buruk'}">${TAG[k][1]}: ${n} kali</b>`+(SOLUSI[k]?`<br>Solusi:${daftarHtml(SOLUSI[k])}`:''))).join('')
-   +(s.length?'<h2>Blunder dan kesalahan terbaru</h2>'+s.map((m,i)=>kartu(`<b class="buruk">${m.no}. ${m.san}: ${m.label}</b><br>Lebih baik <b>${m.saran}</b>.<br>${solusi(m.tags)[0]}<br><button data-latih="${i}">Latih posisi ini</button>`)).join(''):'')||kosong;
+   +(s.length?'<h2>Blunder dan kesalahan terbaru</h2>'+s.map((m,i)=>kartu(`<b class="buruk">${m.no}. ${m.san}: ${m.label}</b><br><b>Mengapa ${m.saran}?</b> Langkah ini ${alasan(m.fen,m.best)}<br><button data-latih="${i}">Latih posisi ini</button>`)).join(''):'')||kosong;
  }
  if(t=='pelatih'){
   const lemah=hitung().filter(([k])=>!TAG[k][0]).slice(0,3);
@@ -362,7 +382,7 @@ $('isi').onclick=e=>{
  if(id=='hint'&&soal&&!dinilai){
   const dari=soal.best.slice(0,2),ke=soal.best.slice(2,4),buah=NAMA[game.get(dari).type];
   tingkatHint++;petunjuk=tingkatHint>1?[dari,ke]:[dari];pilih=null;gambar();
-  $('jawab').textContent=tingkatHint>1?`Jalankan ${buah} dari ${dari} ke ${ke}.`:`Coba gerakkan ${buah} di ${dari}. Tekan lagi untuk melihat tujuannya.`;
+  $('jawab').textContent=tingkatHint>1?`Jalankan ${buah} dari ${dari} ke ${ke}. Alasannya, langkah ini ${alasan(soal.fen,soal.best)}`:`Coba gerakkan ${buah} di ${dari}. Tekan lagi untuk melihat tujuannya.`;
  }
  if(id=='tips'&&soal)$('jawab').innerHTML=daftarHtml(solusi(soal.tags));
 };
