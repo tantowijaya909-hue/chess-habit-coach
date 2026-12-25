@@ -15,7 +15,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed;transform:none}
 #selesai{background:#2563eb;border-color:var(--accent)}
 #selesai:hover{background:#1d4ed8}
 
-nav{position:fixed;z-index:10;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:calc(var(--nav) + env(safe-area-inset-bottom,0px));padding:6px 4px env(safe-area-inset-bottom,0px);background:var(--panel);border-top:1px solid var(--line)}
+nav{position:fixed;z-index:10;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:calc(var(--nav) + env(safe-area-inset-bottom,0px));padding:6px 4px env(safe-area-inset-bottom,0px);background:var(--panel);border-top:1px solid var(--line)}
 nav button{background:none;border:0;padding:4px 1px;color:var(--muted);font-size:11px;line-height:1.25;overflow-wrap:anywhere}
 nav button.aktif,nav button.aktif:hover{background:#2563eb;color:var(--text)}
 
@@ -87,11 +87,6 @@ section{min-width:0;background:var(--panel);border-radius:12px;padding:14px}
 #isi h2{margin:20px 0 0;font-size:16px}
 #papan button.petunjuk{box-shadow:inset 0 0 0 4px #2563eb,inset 0 0 0 99px #3b82f655}
 
-/* Game Analysis: papan dan tombol panah, tanpa daftar */
-.navigasi{display:grid;grid-template-columns:72px 1fr 72px;align-items:center;gap:10px;text-align:center;color:var(--muted);font-size:13px}
-.navigasi b{color:var(--text);font-size:17px}
-.navigasi button{min-height:56px;font-size:26px;line-height:1}
-
 /* Progress */
 body[data-tab=progres] section{display:flex;flex-direction:column;gap:14px}
 body[data-tab=progres] section>*{flex-shrink:0}
@@ -122,15 +117,6 @@ summary{cursor:pointer}
 #papan .lencana{position:absolute;z-index:1;top:2%;right:2%;width:42%;height:42%;font-size:2.8cqw;border:1px solid #fff;pointer-events:none;animation:letup .25s ease-out}
 @keyframes letup{from{transform:scale(.3)}70%{transform:scale(1.2)}}
 
-/* Game Analysis dan Training */
-.detail{display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px;color:var(--muted)}
-.detail>span{flex:1;min-width:0}
-.detail b{color:var(--text)}
-.detail button{width:100%;margin:0}
-.geser{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.geser button{margin:0}
-#keanalisis{width:100%;margin-top:10px}
-
 /* Keterangan langsung di papan */
 #papan{position:relative}
 .panah{position:absolute;inset:0;z-index:2;pointer-events:none}
@@ -138,8 +124,6 @@ summary{cursor:pointer}
 .panah path{fill:none;stroke:var(--k);stroke-width:.16;stroke-linecap:round;opacity:.75}
 .panah polygon{fill:var(--k);opacity:.85}
 .kartu button.utama{background:#2563eb;border-color:var(--accent)}
-.keterangan{min-height:8em;font-size:14px;margin-bottom:10px;align-content:flex-start;flex-wrap:nowrap}
-
 /* Ukuran papan hanya bergantung pada layar, sama di semua menu dan langkah */
 html{scrollbar-gutter:stable}
 :root{--papan:min(560px,100vw - 24px,max(240px,100svh - 380px))}
@@ -151,39 +135,30 @@ html{scrollbar-gutter:stable}
  #papan{width:var(--papan);min-width:0}
 }
 .k-lawan{--k:#7c3aed}
-.keterangan{margin:12px 0 0}
 
-/* Pustaka pembukaan */
-.pilihan{margin:0 0 10px}
-.pilihan button{font-size:13px}
-.pilihan button[aria-pressed=true]{background:#2563eb;border-color:var(--accent)}
-#garis{width:100%;margin-bottom:10px}
-.urutan span{display:inline-block;padding:1px 4px;border-radius:5px}
-.urutan span.kini{background:#2563eb;color:#fff;font-weight:700}
-
-/* Training: papan diam, hanya bagian bawah yang bergulir */
+/* Analisis & Latihan */
+body[data-tab=analisis] section{padding:10px;font-size:13px;line-height:1.4}
+body[data-tab=analisis] section button,#sumber{min-height:36px;padding:4px 8px;font-size:13px}
+body[data-tab=analisis] #status:empty{display:none}
+#sumber{width:100%}
+.baris{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;gap:8px;margin-top:8px;text-align:center;color:var(--muted)}
+.baris b{color:var(--text);font-size:15px}
+body[data-tab=analisis] .baris button{font-size:22px}
+.timbang{display:flex;align-items:center;gap:8px;margin-top:8px}
+.timbang div{flex:1;height:10px;background:#111;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.timbang i{display:block;width:50%;height:100%;background:#f3f4f6;transition:width .3s}
+.timbang b{min-width:3.5em;text-align:right;font-variant-numeric:tabular-nums}
+.aksi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.aksi button{line-height:1.2}
+.aksi button.utama{background:#2563eb;border-color:var(--accent)}
+body[data-tab=analisis] #umpan{margin-top:8px;padding:10px}
+.judul{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 @media(max-width:899px){
- body[data-tab=latihan]{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
- body[data-tab=latihan] header{flex:none}
- body[data-tab=latihan] main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
- body[data-tab=latihan] #papan{flex:none;align-self:center}
- body[data-tab=latihan] section{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+ body[data-tab=analisis]{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+ body[data-tab=analisis] header{flex:none}
+ body[data-tab=analisis] main{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+ body[data-tab=analisis] #papan{flex:none;align-self:center;width:min(100%,var(--papan),max(180px,100svh - 480px))}
+ body[data-tab=analisis] header{padding-block:6px}
+ body[data-tab=analisis] header button{min-height:36px;padding-block:4px}
+ body[data-tab=analisis] section{flex:1;min-height:0;overflow:auto}
 }
-
-/* Training ringkas: semua kotak muat tanpa digulir */
-body[data-tab=latihan] section{padding:10px;font-size:13px;line-height:1.4}
-body[data-tab=latihan] section button,body[data-tab=latihan] select{min-height:36px;padding:4px 8px;font-size:13px}
-body[data-tab=latihan] #status{margin:0 0 6px}
-body[data-tab=latihan] .pilihan{margin:0}
-body[data-tab=latihan] .kartu{margin-top:6px;padding:8px 10px}
-.aksi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}
-.kartu .aksi button{margin:0}
-.aksi button[aria-pressed=true]{background:#2563eb;border-color:var(--accent)}
-#asal{align-items:center}
-#jawab:empty{display:none}
-.baris{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;margin-top:8px}
-body[data-tab=latihan] .baris button{font-size:22px}
-body[data-tab=latihan] .baris #garis{margin:0}
-.kartu .aksi:first-child{margin-top:0}
-#cerita{min-height:5.6em}
-@media(max-width:899px){body[data-tab=latihan] #papan{width:min(100%,var(--papan),max(200px,100svh - 440px))}}
