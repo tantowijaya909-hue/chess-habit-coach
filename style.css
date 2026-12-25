@@ -157,8 +157,22 @@ body[data-tab=analisis] #umpan{margin-top:8px;padding:10px}
  body[data-tab=analisis]{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
  body[data-tab=analisis] header{flex:none}
  body[data-tab=analisis] main{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
- body[data-tab=analisis] #papan{flex:none;align-self:center;width:min(100%,var(--papan),max(180px,100svh - 480px))}
+ body[data-tab=analisis] #papan{flex:none;align-self:center}
  body[data-tab=analisis] header{padding-block:6px}
  body[data-tab=analisis] header button{min-height:36px;padding-block:4px}
  body[data-tab=analisis] section{flex:1;min-height:0;overflow:auto}
 }
+
+.baris .timbang{margin-top:2px}
+.baris .timbang b{font-size:12px;min-width:2.8em}
+
+/* My Habits: skema papan */
+body[data-tab=kebiasaan] section{padding:10px;font-size:13px}
+body[data-tab=kebiasaan] section button{min-height:36px;padding:4px 8px;font-size:13px}
+body[data-tab=kebiasaan] #status:empty{display:none}
+.aksi.tiga{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0}
+.aksi button[aria-pressed=true]{background:#2563eb;border-color:var(--accent)}
+body[data-tab=kebiasaan] .baris button{font-size:22px}
+.legenda{display:flex;justify-content:center;gap:16px;margin-top:10px;color:var(--muted)}
+.legenda span::before{content:"";display:inline-block;width:18px;height:6px;margin-right:6px;border-radius:3px;background:var(--k);vertical-align:middle}
+#latihSkema{width:100%;margin-top:10px}
