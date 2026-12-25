@@ -193,7 +193,7 @@ function tampilSkema(){
  if(s.latih!==undefined)$('latihSkema').dataset.latih=s.latih;
 }
 // Analisis & Latihan: telusuri permainan atau pembukaan, lalu coba langkah sendiri
-let pilihan='',posisi=0,cabang=[],latih=null,versi=0,tingkat=0;
+let pilihan='',posisi=0,cabang=[],latih=null,versi=0,tingkat=0,menunggu=0,urutanNilai=0,catatan='';
 const cacheNilai=new Map();
 async function nilai(fen){
  const c=new Chess(fen);
@@ -244,10 +244,16 @@ function tampil(){
  const h=garisUtama();posisi=Math.max(0,Math.min(h.length,posisi));
  const cb=cabang.at(-1),j=cb||h[posisi-1],g=sumberGame(),m=g&&!cb&&!latih&&j?langkahSaya(g,h,posisi-1):null;
  game=new Chess(cb?cb.after:posisi?h[posisi-1].after:undefined);saya=orientasi();pilih=null;tingkat=0;
- tanda=j?{from:j.from,to:j.to,k:cb?cb.k:m?kelas(m):'lawan'}:null;
+ tanda=j?{from:j.from,to:j.to,k:cb?cb.k:m?kelas(m):'lawan'}:null;skema=[];
  petunjuk=m?.rugi>=50?[m.best.slice(0,2),m.best.slice(2,4)]:[];gambar();
- $('hitungan').innerHTML=cb?`<b>Eksplorasi: ${cb.san}</b><br>${cabang.length} langkah dari permainan`:`<b>${j?nomorLangkah(j.before)+' '+j.san:'Awal'}</b><br>${posisi} dari ${h.length}`;
- $('umpan').innerHTML=cb?cb.teks:latih?judul(kelas(latih),`Latihan: tadi Anda memainkan ${latih.san}`)+'Cari langkah yang lebih baik, lalu gerakkan di papan.':teksUtama(h);
+ $('hitungan').innerHTML=cb?`<b>${g?'Eksplorasi':'Lanjutan'}: ${cb.san}</b><br>${cabang.length} langkah dari ${g?'permainan':'garis teori'}`:`<b>${j?nomorLangkah(j.before)+' '+j.san:'Awal'}</b><br>${posisi} dari ${h.length}`;
+ $('umpan').innerHTML=cb?cb.teks:latih?judul(kelas(latih),`Latihan: tadi Anda memainkan ${latih.san}`)+'Cari langkah yang lebih baik, lalu gerakkan di papan.':catatan||teksUtama(h);
+ catatan='';
+ if(!g&&!cb?.tunggu&&!game.isGameOver()&&game.turn()==saya){
+  const t=!cb&&h[posisi];
+  if(t)arahkan(t.san,game.fen(),t.from+t.to+(t.promotion||''),true);
+ }
+ if(!g&&game.isGameOver())$('umpan').insertAdjacentHTML('beforeend','<br><b>Permainan selesai.</b> Tekan Batalkan atau ← untuk mencoba lagi.');
  document.querySelector('[data-geser="-1"]').disabled=posisi==0&&!cb;
  document.querySelector('[data-geser="1"]').disabled=posisi==h.length;
  $('batal').disabled=!cb;$('balasan').disabled=$('hint').disabled=game.isGameOver();
@@ -264,11 +270,16 @@ async function ukurPosisi(){
   if(id!=versi||tab!='analisis'||game.fen()!=fen)return;
   const putih=giliran=='w'?skor:-skor;
   $('isiBar').style.width=50+50*Math.tanh(putih/400)+'%';
+  if(!sumberGame()&&!cabang.at(-1)?.tunggu&&!skema.length&&game.turn()==orientasi()&&!$('umpan').querySelector('.arahan')&&!game.isGameOver()){
+   const {best}=await nilai(fen);
+   if(id==versi&&game.fen()==fen&&best)arahkan(new Chess(fen).move(uci(best)).san,fen,best);
+  }
   $('angka').textContent=Math.abs(putih)>=1000?(putih>0?'Putih menang':'Hitam menang'):(putih>0?'+':'')+(putih/100).toFixed(1);
  }catch{if(id==versi)$('angka').textContent='?'}
 }
 // Nilai langkah hasil eksplorasi dan beri masukan yang membangun
 async function cobaLangkah(m){
+ if(!sumberGame())return cobaBukaan(m);
  const sebelum=game.fen(),j=game.move({from:m.from,to:m.to,promotion:'q'}),drill=latih&&!cabang.length?latih:null;
  const c={from:j.from,to:j.to,san:j.san,after:game.fen(),k:'lawan',teks:`<b>${j.san}</b><br>Mesin sedang menilai…`};
  cabang.push(c);tampil();
@@ -289,6 +300,43 @@ async function cobaLangkah(m){
   c.k=k;c.teks=judul(k,`${j.san}: ${KELAS[k][0]}`)+isi.join(' ');
  }catch(e){c.teks=`<b>${j.san}</b><br>${e.message}`}
  if(cabang.at(-1)===c&&tab=='analisis')tampil();
+}
+// Mode pembukaan: pemain terus bermain, mesin membalas dan mengarahkan
+const singkat=(fen,u)=>{const t=netral(alasan(fen,u)).replace(/\.$/,'').split(', ')[0];return t.startsWith(LEMAH)?'melanjutkan rencana':t};
+function arahkan(san,fen,u,teori){
+ skema=[{...uci(u),k:'terbaik'}];gambar();
+ $('umpan').insertAdjacentHTML('beforeend',`<div class="arahan"><b>Arahan${teori?' teori':''}: ${san}</b>, ${singkat(fen,u)}.</div>`);
+}
+async function cobaBukaan(m){
+ const h=garisUtama(),sisi=orientasi(),sebelum=game.fen(),teori=cabang.length?null:h[posisi];
+ const j=game.move({from:m.from,to:m.to,promotion:'q'}),sendiri=j.color==sisi;
+ if(teori?.san==j.san){
+  posisi++;
+  const balas=sendiri&&h[posisi];if(balas)posisi++;
+  catatan=`<b>${j.san} sesuai teori.</b>${balas?` Lawan menjawab ${balas.san}.`:''}${posisi==h.length?' Garis teori selesai, lanjutkan permainan Anda.':''}`;
+  return tampil();
+ }
+ const c={from:j.from,to:j.to,san:j.san,after:game.fen(),k:'lawan',teks:`<b>${j.san}</b><br>Mesin sedang menilai…`,tunggu:true};
+ const id=++urutanNilai;menunggu=id;cabang.push(c);tampil();
+ try{
+  const awal=await nilai(sebelum),akhir=await nilai(c.after);
+  if(menunggu!=id)return;
+  const saran=new Chess(sebelum).move(uci(awal.best));
+  const k=kelas({fen:sebelum,san:j.san,saran:saran.san,tags:[],rugi:j.san==saran.san?0:Math.max(0,awal.skor+akhir.skor)});
+  c.k=k;c.tunggu=false;
+  c.teks=judul(k,`${j.san}: ${KELAS[k][0]}`)+(teori?`Keluar dari teori (teorinya ${teori.san}). Tidak apa, lanjutkan. `:'')+(k=='buku'||saran.san==j.san?'':`Lebih kuat tadi: ${saran.san}.`);
+  if(sendiri&&akhir.best){
+   const g=new Chess(c.after),b=g.move(uci(akhir.best));
+   cabang.push({from:b.from,to:b.to,san:b.san,after:g.fen(),k:'lawan',teks:c.teks+`<br><b>Lawan membalas ${b.san}</b>.`});
+  }
+ }catch(e){if(menunggu!=id)return;c.tunggu=false;c.teks=`<b>${j.san}</b><br>${e.message}`}
+ menunggu=0;tampil();
+}
+function batalkan(){
+ menunggu=0;cabang.pop();
+ // Di mode pembukaan, batalkan sampai kembali ke giliran pemain
+ if(!sumberGame())while(cabang.length&&cabang.at(-1).after.split(' ')[1]!=orientasi())cabang.pop();
+ tampil();
 }
 async function mainkanBalasan(){
  const fen=game.fen(),id=versi;$('balasan').disabled=true;
@@ -326,6 +374,7 @@ function tombolKhusus(){
  if(k)latihKe(k);
 }
 function geser(d){
+ menunggu=0;
  if(d<0&&cabang.length)cabang=[];else{cabang=[];posisi+=d}
  latih=null;tampil();
 }
@@ -449,7 +498,7 @@ const status=t=>$('status').textContent=t;
 
 async function klik(sq){
  const eksplorasi=tab=='analisis';
- if(sibuk||game.isGameOver()||(tab!='main'&&!eksplorasi))return;
+ if(sibuk||game.isGameOver()||(tab!='main'&&!eksplorasi)||(eksplorasi&&menunggu))return;
  const m=pilih&&game.moves({square:pilih,verbose:true}).find(x=>x.to==sq);
  if(!m){pilih=game.get(sq)?.color==game.turn()&&(eksplorasi||game.turn()==saya)?sq:null;return gambar()}
  pilih=null;
@@ -516,7 +565,7 @@ function buka(t){
  if(tab=='main'&&t!='main')buka.simpan=game;
  if(t=='main'&&tab!='main'){game=buka.simpan;saya=buka.sisi}
  if(tab=='main')buka.sisi=saya;
- tab=t;soal=null;pilih=null;petunjuk=[];tanda=null;skema=[];cabang=[];latih=null;document.body.dataset.tab=t;
+ tab=t;soal=null;pilih=null;petunjuk=[];tanda=null;skema=[];cabang=[];latih=null;menunggu=0;document.body.dataset.tab=t;
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('aktif',b.dataset.t==t));
  $('kontrol').hidden=t!='main';
  $('papan').hidden=!['main','analisis','kebiasaan'].includes(t);
@@ -566,10 +615,10 @@ $('isi').onclick=e=>{
  }
  if(id=='hint')beriPetunjuk();
  if(id=='balasan')mainkanBalasan();
- if(id=='batal'){cabang.pop();tampil()}
+ if(id=='batal')batalkan();
  if(id=='khusus')tombolKhusus();
 };
-$('isi').onchange=e=>{if(e.target.id=='sumber'){pilihan=e.target.value;posisi=pilihan[0]=='g'?1:0;cabang=[];latih=null;tampil()}};
+$('isi').onchange=e=>{if(e.target.id=='sumber'){menunggu=0;pilihan=e.target.value;posisi=pilihan[0]=='g'||orientasi()=='b'?1:0;cabang=[];latih=null;tampil()}};
 document.addEventListener('keydown',e=>{
  const d=e.key=='ArrowLeft'?-1:e.key=='ArrowRight'?1:0;
  if(d&&tab=='analisis'&&!$('auth').open&&e.target.id!='sumber'){e.preventDefault();geser(d)}
