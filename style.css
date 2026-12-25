@@ -176,3 +176,5 @@ body[data-tab=kebiasaan] .baris button{font-size:22px}
 .legenda{display:flex;justify-content:center;gap:16px;margin-top:10px;color:var(--muted)}
 .legenda span::before{content:"";display:inline-block;width:18px;height:6px;margin-right:6px;border-radius:3px;background:var(--k);vertical-align:middle}
 #latihSkema{width:100%;margin-top:10px}
+.arahan{margin-top:6px;color:var(--good)}
+.arahan b{color:var(--good)!important}
