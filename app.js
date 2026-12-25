@@ -139,6 +139,59 @@ function rapikan(){
   g.akurasi=Math.round(g.moves.reduce((s,m)=>s+100*Math.exp(-m.rugi/200),0)/g.moves.length);
  }
 }
+// My Habits: [judul, sisi papan, langkah atau FEN, disarankan, dihindari, ancaman]
+const SKEMA={
+ opening:[
+  ['Italian Game','w','e4 e5 Nf3 Nc6 Bc4 Bc5','c2c3 d2d3 e1g1','','c4f7'],
+  ['London System','w','d4 d5 Bf4 Nf6','e2e3 g1f3 c2c3','',''],
+  ["Queen's Gambit",'w','d4 d5','c2c4 b1c3','',''],
+  ['Caro-Kann','b','e4 c6 d4 d5 Nc3 dxe4 Nxe4','c8f5','',''],
+  ['Slav Defense','b','d4 d5 c4','c7c6 g8f6','',''],
+  ['Sicilian Defense','b','e4','c7c5','','']],
+ gaya:[
+  ['Menyerang','w','e4 e5 Nf3 Nc6 Bc4 Nf6','f3g5','','c4f7'],
+  ['Kokoh','w','d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2 Bd6','f1d3','','e3d4 c3d4'],
+  ['Posisional','w','2r2rk1/pp3ppp/2n1pn2/8/8/2N1PN2/PP3PPP/R4RK1 w - - 0 1','f1c1 a1d1','',''],
+  ['Taktis: garpu','w','r3k3/8/8/3N4/8/8/8/4K3 w q - 0 1','d5c7','','c7e8 c7a8'],
+  ['Kuasai pusat','w','e4 e6','d2d4','','']],
+ buruk:[
+  ['Menteri terlalu dini','w','e4 e5','g1f3','d1h5',''],
+  ['Bidak pinggir','w','e4 e5','g1f3 f1c4','a2a3 h2h4',''],
+  ['Kuda di pinggir','w','e4 e5','g1f3','g1h3',''],
+  ['Buah sama dua kali','w','e4 e5 Nf3 Nc6','f1c4','f3g5',''],
+  ['Abai ancaman f7','b','e4 e5 Bc4 Nc6 Qh5','g7g6','g8f6','h5f7'],
+  ['Melemahkan raja','w','f3 e5','e2e4','g2g4','d8h4'],
+  ['Menunda rokade','w','e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6','e1g1','h2h4',''],
+  ['Raja terkurung','w','3r2k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 1','h2h3','','d8d1']]};
+let jenis='opening',kartuKe=0;
+const panahDari=(t,k)=>t?t.split(' ').map(x=>({from:x.slice(0,2),to:x.slice(2,4),k})):[];
+function daftarSkema(){
+ const umum=SKEMA[jenis].map(([nama,sisi,awal,baik,buruk,ancam])=>{
+  const c=new Chess();
+  if(awal.includes('/'))c.load(awal);else for(const s of awal.split(' '))c.move(s);
+  return{nama,sisi,fen:c.fen(),panah:[...panahDari(ancam,'akurat'),...panahDari(buruk,'blunder'),...panahDari(baik,'terbaik')]};
+ });
+ if(jenis!='buruk')return umum;
+ // Kesalahan dari permainan Anda ditampilkan lebih dulu
+ buka.salah=salahSemua().slice(0,5);
+ return[...buka.salah.map((m,i)=>{
+  const j=new Chess(m.fen).move(m.san);
+  return{nama:`Anda: ${m.san}`,sisi:m.warna,fen:m.fen,latih:i,panah:[{from:j.from,to:j.to,k:'blunder'},...panahDari(m.best.slice(0,4),'terbaik')]};
+ }),...umum];
+}
+const skemaHtml=()=>`<div class="aksi tiga">${[['opening','Opening'],['gaya','Gaya main'],['buruk','Kebiasaan buruk']].map(([k,n])=>`<button data-jenis="${k}">${n}</button>`).join('')}</div>
+<div class="baris"><button data-kartu="-1" aria-label="Skema sebelumnya">←</button><div id="nama" aria-live="polite"></div><button data-kartu="1" aria-label="Skema berikutnya">→</button></div>
+<div class="legenda"><span class="k-terbaik">Lakukan</span><span class="k-blunder">Hindari</span><span class="k-akurat">Ancaman</span></div>
+<button id="latihSkema" hidden>Latih posisi ini</button>`;
+function tampilSkema(){
+ const d=daftarSkema();kartuKe=(kartuKe+d.length)%d.length;
+ const s=d[kartuKe];
+ game=new Chess(s.fen);saya=s.sisi;tanda=null;petunjuk=[];pilih=null;skema=s.panah;gambar();
+ $('nama').innerHTML=`<b>${s.nama}</b><br>${kartuKe+1} dari ${d.length}`;
+ document.querySelectorAll('[data-jenis]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.jenis==jenis));
+ $('latihSkema').hidden=s.latih===undefined;
+ if(s.latih!==undefined)$('latihSkema').dataset.latih=s.latih;
+}
 // Analisis & Latihan: telusuri permainan atau pembukaan, lalu coba langkah sendiri
 let pilihan='',posisi=0,cabang=[],latih=null,versi=0,tingkat=0;
 const cacheNilai=new Map();
@@ -163,10 +216,9 @@ const judul=(k,t)=>`<div class="judul">${KELAS[k]?lencana(k):''}<b>${t}</b></div
 function studioHtml(){
  if(!data.some(g=>'g:'+g.id==pilihan)&&pilihan[0]!='o'){pilihan=data.length?'g:'+data.at(-1).id:'o:0';posisi=data.length?1:0}
  const opsi=(v,n)=>`<option value="${v}"${v==pilihan?' selected':''}>${n}</option>`;
- const milik=data.map((g,i)=>opsi('g:'+g.id,`Permainan ${i+1} · ${new Date(g.tanggal).toLocaleDateString('id-ID',{day:'numeric',month:'short'})} · akurasi ${g.akurasi}%`)).reverse().join('');
+ const milik=data.map((g,i)=>opsi('g:'+g.id,`Permainan ${i+1} · ${new Date(g.tanggal).toLocaleDateString('id-ID',{day:'numeric',month:'short'})} · akurasi ${g.akurasi}%`)).slice(-10).reverse().join('');
  return `<select id="sumber" aria-label="Pilih permainan atau pembukaan">${milik?`<optgroup label="Permainan Anda">${milik}</optgroup>`:''}${[P,H,D].map(k=>`<optgroup label="${k}">${PUSTAKA.map((x,i)=>x[0]==k?opsi('o:'+i,x[1]):'').join('')}</optgroup>`).join('')}</select>
-<div class="baris"><button data-geser="-1" aria-label="Langkah sebelumnya">←</button><span id="hitungan" aria-live="polite"></span><button data-geser="1" aria-label="Langkah selanjutnya">→</button></div>
-<div class="timbang" title="Penilaian mesin: putih di kiri, hitam di kanan"><div><i id="isiBar"></i></div><b id="angka">…</b></div>
+<div class="baris"><button data-geser="-1" aria-label="Langkah sebelumnya">←</button><div><div id="hitungan" aria-live="polite"></div><div class="timbang" title="Penilaian mesin: angka positif berarti Putih unggul"><div><i id="isiBar"></i></div><b id="angka">…</b></div></div><button data-geser="1" aria-label="Langkah selanjutnya">→</button></div>
 <div class="aksi"><button id="hint">Petunjuk</button><button id="balasan">Balasan mesin</button><button id="batal">Batalkan</button><button id="khusus" class="utama"></button></div>
 <div class="kartu" id="umpan" aria-live="polite"></div>`;
 }
@@ -366,7 +418,7 @@ const kelas=m=>{
  return m.rugi<20?'sangat':m.rugi<50?'bagus':m.rugi<100?'akurat':m.rugi<250?'salah':'blunder';
 };
 const lencana=k=>`<i class="lencana k-${k}" aria-hidden="true">${KELAS[k][1]}</i>`;
-let tanda=null;
+let tanda=null,skema=[];
 
 function gambar(){
  tampilPembukaan();
@@ -382,14 +434,14 @@ function gambar(){
   b.onclick=()=>klik(sq);
   return b;
  })));
- if(tanda)gambarTanda(f,n);
+ for(const t of [tanda,...skema])if(t)gambarTanda(f,n,t);
 }
-function gambarTanda(f,n){
+function gambarTanda(f,n,t){
  const titik=sq=>[f.indexOf(sq[0])+.5,n.indexOf(sq[1])+.5];
- const [x1,y1]=titik(tanda.from),[x2,y2]=titik(tanda.to);
+ const [x1,y1]=titik(t.from),[x2,y2]=titik(t.to);
  const s=Math.atan2(y2-y1,x2-x1),ujung=(r,d)=>`${x2-r*Math.cos(s+d)},${y2-r*Math.sin(s+d)}`;
  const panah=document.createElement('div');
- panah.className='panah k-'+tanda.k;
+ panah.className='panah k-'+t.k;
  panah.innerHTML=`<svg viewBox="0 0 8 8"><path d="M${x1} ${y1}L${ujung(.55,0)}"/><polygon points="${ujung(.25,0)} ${ujung(.65,.5)} ${ujung(.65,-.5)}"/></svg>`;
  $('papan').append(panah);
 }
@@ -464,19 +516,15 @@ function buka(t){
  if(tab=='main'&&t!='main')buka.simpan=game;
  if(t=='main'&&tab!='main'){game=buka.simpan;saya=buka.sisi}
  if(tab=='main')buka.sisi=saya;
- tab=t;soal=null;pilih=null;petunjuk=[];tanda=null;cabang=[];latih=null;document.body.dataset.tab=t;
+ tab=t;soal=null;pilih=null;petunjuk=[];tanda=null;skema=[];cabang=[];latih=null;document.body.dataset.tab=t;
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('aktif',b.dataset.t==t));
  $('kontrol').hidden=t!='main';
- $('papan').hidden=!['main','analisis'].includes(t);
+ $('papan').hidden=!['main','analisis','kebiasaan'].includes(t);
  $('grafik').hidden=t!='progres';
  const isi=$('isi'),g=data.at(-1),kosong=kartu('Selesaikan satu permainan untuk mengisi bagian ini.');
  let html='';status('');
  if(t=='analisis')html=studioHtml();
- if(t=='kebiasaan'){
-  const s=salahSemua().slice(0,10);buka.salah=s;
-  html=hitung().map(([k,n])=>kartu(`<b class="${TAG[k][0]?'baik':'buruk'}">${TAG[k][1]}: ${n} kali</b>`+(SOLUSI[k]?`<br>Solusi:${daftarHtml(SOLUSI[k])}`:''))).join('')
-   +(s.length?'<h2>Blunder dan kesalahan terbaru</h2>'+s.map((m,i)=>kartu(`<b class="buruk">${m.no}. ${m.san}: ${m.label}</b><br><b>Mengapa ${m.saran}?</b> Langkah ini ${alasan(m.fen,m.best)}<br><button data-latih="${i}">Latih posisi ini</button>`)).join(''):'')||kosong;
- }
+ if(t=='kebiasaan')html=skemaHtml();
  if(t=='pelatih'){
   const lemah=hitung().filter(([k])=>!TAG[k][0]).slice(0,3);
   const baru=data.slice(-5),rata=a=>Math.round(a.reduce((s,g)=>s+g.akurasi,0)/a.length);
@@ -503,12 +551,15 @@ function buka(t){
  if(t=='main'){gambar();balas()}else{
   game=new Chess();saya='w';gambar();
   if(t=='analisis')tampil();
+  if(t=='kebiasaan')tampilSkema();
  }
 }
 $('isi').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const id=b.id;
  if(b.dataset.geser)geser(+b.dataset.geser);
+ if(b.dataset.jenis){jenis=b.dataset.jenis;kartuKe=0;tampilSkema()}
+ if(b.dataset.kartu){kartuKe+=+b.dataset.kartu;tampilSkema()}
  if(b.dataset.latih!==undefined){
   const s=buka.salah[b.dataset.latih],g=data.find(x=>x.id==s.gid);
   pilihan='g:'+g.id;buka('analisis');latihKe(riwayat(g).findIndex(x=>x.before==s.fen)+1);
@@ -522,6 +573,7 @@ $('isi').onchange=e=>{if(e.target.id=='sumber'){pilihan=e.target.value;posisi=pi
 document.addEventListener('keydown',e=>{
  const d=e.key=='ArrowLeft'?-1:e.key=='ArrowRight'?1:0;
  if(d&&tab=='analisis'&&!$('auth').open&&e.target.id!='sumber'){e.preventDefault();geser(d)}
+ if(d&&tab=='kebiasaan'&&!$('auth').open){e.preventDefault();kartuKe+=d;tampilSkema()}
 });
 function baru(){tanda=null;nomor++;game=new Chess();saya='w';sibuk=false;tersimpan=false;pilih=null;gambar();status('Giliran Anda.')}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>buka(b.dataset.t));
