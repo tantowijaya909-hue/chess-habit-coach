@@ -19,7 +19,7 @@ const TAG={
  kembang:[1,'Mengembangkan perwira','Pertahankan.'],
  pusat:[1,'Menguasai pusat','Pertahankan.']};
 let game=new Chess(),saya='w',tab='main',pilih=null,sibuk=false,nomor=0,tersimpan=false,soal=null,chart;
-let data=[],petunjuk=[],tingkatHint=0;
+let data=[],petunjuk=[];
 const SOLUSI={
  gantung:['Sebelum melepas buah, lihat siapa saja yang menyerang petak tujuan.','Hitung penyerang dan pelindungnya.','Jika ragu, pilih petak yang dilindungi.'],
  makan:['Cek setiap giliran: buah lawan mana yang tidak terjaga?','Bandingkan nilai buah: bidak 1, kuda/gajah 3, benteng 5, menteri 9.','Makan hanya jika balasan lawan tidak merugikan Anda.'],
@@ -30,15 +30,6 @@ const NAMA={p:'bidak',n:'kuda',b:'gajah',r:'benteng',q:'menteri',k:'raja'};
 const solusi=tags=>{const t=tags.find(x=>SOLUSI[x]);return t?SOLUSI[t]:UMUM};
 const daftarHtml=l=>`<ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`;
 const salahSemua=()=>data.flatMap(g=>g.moves.filter(m=>m.rugi>=100).map(m=>({...m,warna:g.warna,gid:g.id}))).reverse();
-function mulaiSoal(s){
- soal=s;tingkatHint=0;nomorTips=0;petunjuk=[];tanda=null;dinilai=false;pilih=null;game=new Chess(s.fen);saya=s.warna;gambar();
- status(`Cari langkah terbaik untuk ${s.warna=='w'?'Putih':'Hitam'}.`);
- const k=kelas(s),n=(buka.soal||[]).findIndex(x=>x.fen==s.fen&&x.san==s.san);
- if(n>=0)urut=n;
- $('bantuan').hidden=false;$('jawab').textContent='';
- $('asal').innerHTML=`${lencana(k)}<span><b>Soal ${urut+1}/${buka.soal.length}</b> · Anda: ${s.san} (${KELAS[k][0]})</span>`;
- $('keanalisis').hidden=s.gid!=data.at(-1)?.id;
-}
 // Semua langkah permainan (Anda dan lawan) dibaca dari PGN
 const riwayat=g=>{const c=new Chess();c.loadPgn(g.pgn);return c.history({verbose:true})};
 const HARGA={p:1,n:3,b:3,r:5,q:9,k:100};
@@ -117,27 +108,6 @@ const PUSTAKA=[
 [D,'Nimzo-Indian','d4 Nf6 c4 e6 Nc3 Bb4 e3 O-O Bd3 d5 Nf3 c5','Mengikat kuda c3 untuk mengontrol e4.','Siap menukar gajah agar bidak Putih rangkap.','Putih: jaga struktur dan manfaatkan pasangan gajah.'],
 [D,'Grunfeld Defense','d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7','Membiarkan pusat besar lalu menyerangnya.','Tekan d4 dengan Bg7 dan c5.','Putih: dukung pusat dengan perwira dan majukan d5 pada waktunya.'],
 [D,'Dutch Defense','d4 f5 g3 Nf6 Bg2 e6 Nf3 Be7 O-O O-O','Mengontrol e4 sejak awal.','Cari inisiatif di sayap raja, tetapi jaga diagonal raja.','Putih: g3 dan Bg2, lalu buka pusat.']];
-let subLatih='soal',garis=0,ply=0,info='langkah',nomorTips=0;
-function pelajari(i){
- ply=i;const langkah=PUSTAKA[garis][2].split(' ');
- game=new Chess();let j=null,fen='';
- for(const s of langkah.slice(0,ply)){fen=game.fen();j=game.move(s)}
- saya=PUSTAKA[garis][0]==P?'w':'b';tanda=j?{from:j.from,to:j.to,k:'lawan'}:null;gambar();
- const alasanUmum=j?alasan(fen,j.from+j.to+(j.promotion||'')).replaceAll(' Anda','').replace('keunggulannya baru terlihat beberapa langkah ke depan menurut hitungan Stockfish.','menyiapkan langkah berikutnya dalam garis utama.'):'';
- const nomor=j?Math.ceil(ply/2)+(j.color=='w'?'.':'...'):'';
- buka.cerita=j?`<b>${nomor} ${j.san}</b> (${ply}/${langkah.length}). Langkah ini ${alasanUmum}`:`Tekan → untuk mulai. Ada ${langkah.length} langkah.`;
- tulisInfo();
- document.querySelector('[data-maju="-1"]').disabled=ply==0;
- document.querySelector('[data-maju="1"]').disabled=ply==langkah.length;
-}
-function tulisInfo(){
- const [,,,ide,pakai,lawan]=PUSTAKA[garis];
- $('cerita').innerHTML={langkah:buka.cerita,ide,pakai,lawan}[info];
- document.querySelectorAll('[data-info]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.info==info));
-}
-const pustakaHtml=()=>`<div class="baris"><button data-maju="-1" aria-label="Langkah sebelumnya">←</button><select id="garis" aria-label="Pilih pembukaan atau pertahanan">${[P,H,D].map(k=>`<optgroup label="${k}">${PUSTAKA.map((x,i)=>x[0]==k?`<option value="${i}"${i==garis?' selected':''}>${x[1]}</option>`:'').join('')}</optgroup>`).join('')}</select><button data-maju="1" aria-label="Langkah selanjutnya">→</button></div>
-<div class="kartu"><div class="aksi">${[['langkah','Langkah'],['ide','Ide'],['pakai','Pakai'],['lawan','Lawan']].map(([k,n])=>`<button data-info="${k}">${n}</button>`).join('')}</div><div id="cerita" aria-live="polite"></div></div>`;
-const pilihanLatih=()=>`<div class="geser pilihan">${[['soal','Soal latihan'],['pustaka','Pembukaan & pertahanan']].map(([k,n])=>`<button data-sub="${k}" aria-pressed="${subLatih==k}">${n}</button>`).join('')}</div>`;
 // Variasi teori tambahan yang juga dihitung sebagai langkah buku
 const VARIASI=[
 'e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 d6 O-O','e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5 c6','e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6','e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6 c3','e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5',
@@ -169,22 +139,143 @@ function rapikan(){
   g.akurasi=Math.round(g.moves.reduce((s,m)=>s+100*Math.exp(-m.rugi/200),0)/g.moves.length);
  }
 }
-function pilihLangkah(i){
- const g=data.at(-1);if(!g)return;
- const h=riwayat(g);
- posisi=Math.max(0,Math.min(h.length-1,i));
- const jalan=h[posisi],milik=jalan.color==g.warna;
- const m=milik?g.moves[h.slice(0,posisi).filter(x=>x.color==g.warna).length]:null,k=m?kelas(m):'lawan';
- game=new Chess(jalan.before);game.move(jalan.san);
- saya=g.warna;tanda={from:jalan.from,to:jalan.to,k};
+// Analisis & Latihan: telusuri permainan atau pembukaan, lalu coba langkah sendiri
+let pilihan='',posisi=0,cabang=[],latih=null,versi=0,tingkat=0;
+const cacheNilai=new Map();
+async function nilai(fen){
+ const c=new Chess(fen);
+ if(c.isGameOver())return{skor:c.isCheckmate()?-1000:0,best:null};
+ if(!cacheNilai.has(fen))cacheNilai.set(fen,await mesin(fen,11));
+ return cacheNilai.get(fen);
+}
+const sumberGame=()=>pilihan[0]=='g'?data.find(g=>g.id==pilihan.slice(2)):null;
+function garisUtama(){
+ const g=sumberGame();if(g)return riwayat(g);
+ const c=new Chess();for(const s of PUSTAKA[+pilihan.slice(2)][2].split(' '))c.move(s);
+ return c.history({verbose:true});
+}
+const langkahSaya=(g,h,i)=>h[i]?.color==g.warna?g.moves[h.slice(0,i).filter(x=>x.color==g.warna).length]:null;
+const nomorLangkah=fen=>fen.split(' ')[5]+(fen.split(' ')[1]=='w'?'.':'...');
+const netral=t=>t.replaceAll(' Anda','');
+const LEMAH='keunggulannya baru terlihat';
+const judul=(k,t)=>`<div class="judul">${KELAS[k]?lencana(k):''}<b>${t}</b></div>`;
+
+function studioHtml(){
+ if(!data.some(g=>'g:'+g.id==pilihan)&&pilihan[0]!='o'){pilihan=data.length?'g:'+data.at(-1).id:'o:0';posisi=data.length?1:0}
+ const opsi=(v,n)=>`<option value="${v}"${v==pilihan?' selected':''}>${n}</option>`;
+ const milik=data.map((g,i)=>opsi('g:'+g.id,`Permainan ${i+1} · ${new Date(g.tanggal).toLocaleDateString('id-ID',{day:'numeric',month:'short'})} · akurasi ${g.akurasi}%`)).reverse().join('');
+ return `<select id="sumber" aria-label="Pilih permainan atau pembukaan">${milik?`<optgroup label="Permainan Anda">${milik}</optgroup>`:''}${[P,H,D].map(k=>`<optgroup label="${k}">${PUSTAKA.map((x,i)=>x[0]==k?opsi('o:'+i,x[1]):'').join('')}</optgroup>`).join('')}</select>
+<div class="baris"><button data-geser="-1" aria-label="Langkah sebelumnya">←</button><span id="hitungan" aria-live="polite"></span><button data-geser="1" aria-label="Langkah selanjutnya">→</button></div>
+<div class="timbang" title="Penilaian mesin: putih di kiri, hitam di kanan"><div><i id="isiBar"></i></div><b id="angka">…</b></div>
+<div class="aksi"><button id="hint">Petunjuk</button><button id="balasan">Balasan mesin</button><button id="batal">Batalkan</button><button id="khusus" class="utama"></button></div>
+<div class="kartu" id="umpan" aria-live="polite"></div>`;
+}
+const orientasi=()=>sumberGame()?.warna||(PUSTAKA[+pilihan.slice(2)][0]==P?'w':'b');
+
+// Penjelasan untuk posisi di garis utama
+function teksUtama(h){
+ const g=sumberGame(),j=h[posisi-1];
+ if(!g){
+  const [,nama,,ide,pakai,lawan]=PUSTAKA[+pilihan.slice(2)];
+  if(!j)return `<b>${nama}</b><br>${ide} Tekan → untuk mulai.`;
+  return `<b>${nomorLangkah(j.before)} ${j.san}</b><br>Langkah ini ${netral(alasan(j.before,j.from+j.to+(j.promotion||''))).replace(/keunggulannya baru.*$/,'menyiapkan langkah berikutnya.')}<br>${posisi==h.length?`<b>Cara memakai:</b> ${pakai}`:`<b>Ide:</b> ${ide}`}`;
+ }
+ if(!j)return '<b>Posisi awal</b><br>Tekan → untuk menelusuri, atau langsung coba langkah lain di papan.';
+ const m=langkahSaya(g,h,posisi-1);
+ if(!m)return `<b>Lawan: ${nomorLangkah(j.before)} ${j.san}</b><br>${ceritaLawan(j)}`;
+ const k=kelas(m);
+ return judul(k,`Anda: ${j.san}, ${KELAS[k][0]}`)+(m.rugi>=50
+  ?`<b>Mengapa ${m.saran}?</b> Langkah ini ${alasan(m.fen,m.best)}<br><b>Kebiasaan:</b> ${solusi(m.tags)[0]}`
+  :`${KELAS[k][2]} Pertahankan, lalu coba langkah lain untuk membandingkan.`);
+}
+function tampil(){
+ const h=garisUtama();posisi=Math.max(0,Math.min(h.length,posisi));
+ const cb=cabang.at(-1),j=cb||h[posisi-1],g=sumberGame(),m=g&&!cb&&!latih&&j?langkahSaya(g,h,posisi-1):null;
+ game=new Chess(cb?cb.after:posisi?h[posisi-1].after:undefined);saya=orientasi();pilih=null;tingkat=0;
+ tanda=j?{from:j.from,to:j.to,k:cb?cb.k:m?kelas(m):'lawan'}:null;
  petunjuk=m?.rugi>=50?[m.best.slice(0,2),m.best.slice(2,4)]:[];gambar();
- const nomor=jalan.before.split(' ')[5]+(jalan.color=='w'?'.':'...');
- $('detail').innerHTML=m
-  ?`${lencana(k)}<span><b>Anda: ${nomor} ${jalan.san}, ${KELAS[k][0]}</b><br>${KELAS[k][2]}${m.rugi>=50?`<br><b>Mengapa ${m.saran}?</b> Langkah ini ${alasan(m.fen,m.best)}`:''}</span>`
-  :`<span><b>Lawan: ${nomor} ${jalan.san}</b><br>${ceritaLawan(jalan)}</span>`;
- $('hitungan').innerHTML=`<b>${nomor} ${jalan.san}</b><br>${posisi+1} dari ${h.length} · akurasi ${g.akurasi}%`;
- document.querySelector('[data-geser="-1"]').disabled=posisi==0;
- document.querySelector('[data-geser="1"]').disabled=posisi==h.length-1;
+ $('hitungan').innerHTML=cb?`<b>Eksplorasi: ${cb.san}</b><br>${cabang.length} langkah dari permainan`:`<b>${j?nomorLangkah(j.before)+' '+j.san:'Awal'}</b><br>${posisi} dari ${h.length}`;
+ $('umpan').innerHTML=cb?cb.teks:latih?judul(kelas(latih),`Latihan: tadi Anda memainkan ${latih.san}`)+'Cari langkah yang lebih baik, lalu gerakkan di papan.':teksUtama(h);
+ document.querySelector('[data-geser="-1"]').disabled=posisi==0&&!cb;
+ document.querySelector('[data-geser="1"]').disabled=posisi==h.length;
+ $('batal').disabled=!cb;$('balasan').disabled=$('hint').disabled=game.isGameOver();
+ const salah=g?h.map((_,i)=>i+1).filter(i=>langkahSaya(g,h,i-1)?.rugi>=100):[];
+ $('khusus').textContent=!g?'Teori':salah.includes(posisi)&&!cb&&!latih?'Latih ini':'Latih ▸';
+ $('khusus').disabled=!!g&&!salah.length;
+ ukurPosisi();
+}
+async function ukurPosisi(){
+ const id=++versi,fen=game.fen(),giliran=game.turn();
+ $('angka').textContent='…';
+ try{
+  const {skor}=await nilai(fen);
+  if(id!=versi||tab!='analisis'||game.fen()!=fen)return;
+  const putih=giliran=='w'?skor:-skor;
+  $('isiBar').style.width=50+50*Math.tanh(putih/400)+'%';
+  $('angka').textContent=Math.abs(putih)>=1000?(putih>0?'Putih menang':'Hitam menang'):(putih>0?'+':'')+(putih/100).toFixed(1);
+ }catch{if(id==versi)$('angka').textContent='?'}
+}
+// Nilai langkah hasil eksplorasi dan beri masukan yang membangun
+async function cobaLangkah(m){
+ const sebelum=game.fen(),j=game.move({from:m.from,to:m.to,promotion:'q'}),drill=latih&&!cabang.length?latih:null;
+ const c={from:j.from,to:j.to,san:j.san,after:game.fen(),k:'lawan',teks:`<b>${j.san}</b><br>Mesin sedang menilai…`};
+ cabang.push(c);tampil();
+ try{
+  const awal=await nilai(sebelum),akhir=await nilai(c.after);
+  const saran=new Chess(sebelum).move(uci(awal.best));
+  const rugi=j.san==saran.san?0:Math.max(0,awal.skor+akhir.skor);
+  const k=kelas({fen:sebelum,san:j.san,saran:saran.san,tags:[],rugi});
+  const isi=[],kuat=netral(alasan(sebelum,j.from+j.to+(j.promotion||'')));
+  if(drill)isi.push(j.san==drill.saran?'<b>Tepat!</b> Anda menemukan langkah terbaik.':rugi<50?'<b>Perbaikan yang bagus.</b>':'<b>Belum pas.</b> Tekan Batalkan untuk mencoba lagi.');
+  else if(rugi<50)isi.push('<b>Pilihan yang baik.</b>');
+  if(!kuat.startsWith(LEMAH))isi.push(`<b>Kelebihan:</b> ${kuat}`);
+  if(rugi>=50&&akhir.best){
+   const balas=new Chess(c.after).move(uci(akhir.best)),mengapa=netral(alasan(c.after,akhir.best)).replaceAll(' lawan','');
+   isi.push(`<b>Waspadai:</b> balasan ${balas.san}${mengapa.startsWith(LEMAH)?'.':', yang '+mengapa.replace(/\.$/,'').split(', ')[0]+'.'}`);
+  }
+  if(rugi>=20)isi.push(`<b>Bandingkan dengan ${saran.san}.</b>`);
+  c.k=k;c.teks=judul(k,`${j.san}: ${KELAS[k][0]}`)+isi.join(' ');
+ }catch(e){c.teks=`<b>${j.san}</b><br>${e.message}`}
+ if(cabang.at(-1)===c&&tab=='analisis')tampil();
+}
+async function mainkanBalasan(){
+ const fen=game.fen(),id=versi;$('balasan').disabled=true;
+ try{
+  const {best}=await nilai(fen);
+  if(id!=versi||tab!='analisis'||game.fen()!=fen||!best)return;
+  const j=game.move(uci(best)),mengapa=netral(alasan(fen,best));
+  cabang.push({from:j.from,to:j.to,san:j.san,after:game.fen(),k:'lawan',teks:`<b>Mesin memilih ${j.san}</b><br>${mengapa.startsWith(LEMAH)?'Keunggulannya baru terlihat beberapa langkah ke depan.':'Langkah ini '+mengapa} Sekarang giliran Anda mencoba jawabannya.`});
+  tampil();
+ }catch(e){$('umpan').textContent=e.message}
+}
+async function beriPetunjuk(){
+ const fen=game.fen();
+ try{
+  const {best}=await nilai(fen);
+  if(tab!='analisis'||game.fen()!=fen||!best)return;
+  const dari=best.slice(0,2),ke=best.slice(2,4),buah=NAMA[game.get(dari).type];
+  petunjuk=++tingkat>1?[dari,ke]:[dari];pilih=null;gambar();
+  $('umpan').innerHTML=tingkat>1?`<b>Petunjuk:</b> ${buah} ${dari} ke ${ke}. Langkah ini ${netral(alasan(fen,best))}`:`<b>Petunjuk:</b> perhatikan ${buah} di ${dari}. Tekan lagi untuk tujuannya.`;
+ }catch(e){$('umpan').textContent=e.message}
+}
+function latihKe(k){
+ const g=sumberGame(),h=riwayat(g);
+ latih=langkahSaya(g,h,k-1);posisi=k-1;cabang=[];tampil();
+}
+function tombolKhusus(){
+ const g=sumberGame();
+ if(!g){
+  const [,,,ide,pakai,lawan]=PUSTAKA[+pilihan.slice(2)];
+  const isi=[['Ide',ide],['Cara memakai',pakai],['Cara melawan',lawan]][tingkat++%3];
+  return $('umpan').innerHTML=`<b>${isi[0]}</b><br>${isi[1]}`;
+ }
+ const h=riwayat(g),salah=h.map((_,i)=>i+1).filter(i=>langkahSaya(g,h,i-1)?.rugi>=100);
+ const k=$('khusus').textContent=='Latih ini'?posisi:salah.find(i=>i>(latih?posisi+1:posisi))||salah[0];
+ if(k)latihKe(k);
+}
+function geser(d){
+ if(d<0&&cabang.length)cabang=[];else{cabang=[];posisi+=d}
+ latih=null;tampil();
 }
 try{data=JSON.parse(localStorage.getItem('games'))||[]}catch{}
 const simpanLokal=()=>localStorage.setItem('games',JSON.stringify(data));
@@ -275,7 +366,7 @@ const kelas=m=>{
  return m.rugi<20?'sangat':m.rugi<50?'bagus':m.rugi<100?'akurat':m.rugi<250?'salah':'blunder';
 };
 const lencana=k=>`<i class="lencana k-${k}" aria-hidden="true">${KELAS[k][1]}</i>`;
-let tanda=null,dinilai=false,urut=0,posisi=0;
+let tanda=null;
 
 function gambar(){
  tampilPembukaan();
@@ -305,30 +396,14 @@ function gambarTanda(f,n){
 const status=t=>$('status').textContent=t;
 
 async function klik(sq){
- if(sibuk||game.isGameOver()||(tab!='main'&&!soal))return;
+ const eksplorasi=tab=='analisis';
+ if(sibuk||game.isGameOver()||(tab!='main'&&!eksplorasi))return;
  const m=pilih&&game.moves({square:pilih,verbose:true}).find(x=>x.to==sq);
- if(!m){pilih=game.get(sq)?.color==game.turn()&&game.turn()==saya?sq:null;return gambar()}
+ if(!m){pilih=game.get(sq)?.color==game.turn()&&(eksplorasi||game.turn()==saya)?sq:null;return gambar()}
  pilih=null;
- if(soal){
-  if(!dinilai)jawabSoal(m);
-  return;
- }
+ if(eksplorasi)return cobaLangkah(m);
  game.move({from:m.from,to:m.to,promotion:'q'});gambar();
  balas();
-}
-async function jawabSoal(m){
- const s=soal,benar=m.from+m.to==s.best.slice(0,4);
- const jalan=game.move({from:m.from,to:m.to,promotion:(benar&&s.best[4])||'q'});
- dinilai=true;petunjuk=[];tanda={from:m.from,to:m.to,k:benar?'terbaik':'akurat'};
- if(benar){soal=null;gambar();return status(`Benar! ${jalan.san} adalah langkah terbaik.`)}
- tanda=null;gambar();status(`Memeriksa ${jalan.san}…`);
- try{
-  const awal=await mesin(s.fen,11);
-  const akhir=game.isGameOver()?{skor:game.isCheckmate()?-1000:0}:await mesin(game.fen(),11);
-  if(soal!==s||!dinilai)return;
-  const k=kelas({fen:s.fen,san:jalan.san,saran:s.saran,tags:[],rugi:Math.max(0,awal.skor+akhir.skor)});
-  tanda={from:m.from,to:m.to,k};gambar();status(`${jalan.san}: ${KELAS[k][0]}. Belum yang terbaik, tekan Ulangi.`);
- }catch(e){if(soal===s)status('Belum tepat, tekan Ulangi.')}
 }
 async function balas(){
  if(sibuk)return;
@@ -379,7 +454,7 @@ async function analisis(){
  const akurasi=Math.round(moves.reduce((a,m)=>a+100*Math.exp(-m.rugi/200),0)/moves.length);
  const g={id:crypto.randomUUID(),tanggal:new Date().toISOString(),pgn:game.pgn(),warna:saya,akurasi,moves};
  data.push(g);rapikan();simpanLokal();tersimpan=true;sibuk=false;
- sinkron();buka('analisis');
+ sinkron();pilihan='g:'+g.id;posisi=1;buka('analisis');
 }
 
 const hitung=()=>{const n={};data.forEach(g=>g.moves.forEach(m=>m.tags.forEach(t=>n[t]=(n[t]||0)+1)));return Object.entries(n).sort((a,b)=>b[1]-a[1])};
@@ -389,22 +464,14 @@ function buka(t){
  if(tab=='main'&&t!='main')buka.simpan=game;
  if(t=='main'&&tab!='main'){game=buka.simpan;saya=buka.sisi}
  if(tab=='main')buka.sisi=saya;
- tab=t;soal=null;pilih=null;petunjuk=[];tanda=null;dinilai=false;document.body.dataset.tab=t;
+ tab=t;soal=null;pilih=null;petunjuk=[];tanda=null;cabang=[];latih=null;document.body.dataset.tab=t;
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('aktif',b.dataset.t==t));
  $('kontrol').hidden=t!='main';
- $('papan').hidden=!['main','analisis','latihan'].includes(t);
+ $('papan').hidden=!['main','analisis'].includes(t);
  $('grafik').hidden=t!='progres';
  const isi=$('isi'),g=data.at(-1),kosong=kartu('Selesaikan satu permainan untuk mengisi bagian ini.');
  let html='';status('');
- if(t=='analisis'){
-  html=g?`<div class="navigasi"><button data-geser="-1" aria-label="Langkah sebelumnya">←</button><span id="hitungan" aria-live="polite"></span><button data-geser="1" aria-label="Langkah selanjutnya">→</button></div><div id="detail" class="detail keterangan" aria-live="polite"></div>`:kosong;
- }
- if(t=='latihan'){
-  const s=salahSemua();buka.soal=s;urut=0;
-  if(s.length)html=`<div class="kartu" id="bantuan"><div id="asal" class="detail"></div><div class="aksi"><button id="hint">Petunjuk</button><button id="tips">Tips</button><button id="ulang">Ulangi</button><button id="soal" class="utama">Lanjut</button></div><div id="jawab" aria-live="polite"></div><button id="keanalisis">Lihat di Game Analysis</button></div>`;
-  else html=kartu('Belum ada soal. Soal dibuat otomatis dari kesalahan Anda.');
-  html=pilihanLatih()+(subLatih=='pustaka'?pustakaHtml():html);
- }
+ if(t=='analisis')html=studioHtml();
  if(t=='kebiasaan'){
   const s=salahSemua().slice(0,10);buka.salah=s;
   html=hitung().map(([k,n])=>kartu(`<b class="${TAG[k][0]?'baik':'buruk'}">${TAG[k][1]}: ${n} kali</b>`+(SOLUSI[k]?`<br>Solusi:${daftarHtml(SOLUSI[k])}`:''))).join('')
@@ -435,35 +502,27 @@ function buka(t){
  isi.innerHTML=html;
  if(t=='main'){gambar();balas()}else{
   game=new Chess();saya='w';gambar();
-  if(t=='analisis'&&g)pilihLangkah(0);
-  if(t=='latihan'){if(subLatih=='pustaka')pelajari(0);else if(buka.soal.length)mulaiSoal(buka.soal[0])}
+  if(t=='analisis')tampil();
  }
 }
 $('isi').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
- const {geser,latih}=b.dataset,id=b.id;
- const latihSoal=s=>{subLatih='soal';buka('latihan');if(s)mulaiSoal(s)};
- if(b.dataset.sub){subLatih=b.dataset.sub;buka('latihan')}
- if(b.dataset.maju)pelajari(ply+ +b.dataset.maju);
- if(b.dataset.info){info=b.dataset.info;tulisInfo()}
- if(geser)pilihLangkah(posisi+ +geser);
- if(latih!==undefined)latihSoal(buka.salah[latih]);
- if(id=='soal')mulaiSoal(buka.soal[(urut+1)%buka.soal.length]);
- if(id=='ulang')mulaiSoal(buka.soal[urut]);
- if(id=='keanalisis'){const fen=buka.soal[urut].fen;buka('analisis');pilihLangkah(riwayat(data.at(-1)).findIndex(x=>x.before==fen))}
- if(id=='hint'&&soal&&!dinilai){
-  const dari=soal.best.slice(0,2),ke=soal.best.slice(2,4),buah=NAMA[game.get(dari).type];
-  tingkatHint++;petunjuk=tingkatHint>1?[dari,ke]:[dari];pilih=null;gambar();
-  $('jawab').textContent=tingkatHint>1?`Jalankan ${buah} dari ${dari} ke ${ke}. Alasannya, langkah ini ${alasan(soal.fen,soal.best)}`:`Coba gerakkan ${buah} di ${dari}. Tekan lagi untuk melihat tujuannya.`;
+ const id=b.id;
+ if(b.dataset.geser)geser(+b.dataset.geser);
+ if(b.dataset.latih!==undefined){
+  const s=buka.salah[b.dataset.latih],g=data.find(x=>x.id==s.gid);
+  pilihan='g:'+g.id;buka('analisis');latihKe(riwayat(g).findIndex(x=>x.before==s.fen)+1);
  }
- if(id=='tips'&&soal){const t=solusi(soal.tags);$('jawab').textContent='Tips: '+t[nomorTips++%t.length]}
+ if(id=='hint')beriPetunjuk();
+ if(id=='balasan')mainkanBalasan();
+ if(id=='batal'){cabang.pop();tampil()}
+ if(id=='khusus')tombolKhusus();
 };
+$('isi').onchange=e=>{if(e.target.id=='sumber'){pilihan=e.target.value;posisi=pilihan[0]=='g'?1:0;cabang=[];latih=null;tampil()}};
 document.addEventListener('keydown',e=>{
- if(tab=='analisis'&&!$('auth').open&&(e.key=='ArrowLeft'||e.key=='ArrowRight')){e.preventDefault();pilihLangkah(posisi+(e.key=='ArrowLeft'?-1:1))}
  const d=e.key=='ArrowLeft'?-1:e.key=='ArrowRight'?1:0;
- if(d&&tab=='latihan'&&subLatih=='pustaka'&&!$('auth').open&&e.target.id!='garis'){e.preventDefault();pelajari(Math.max(0,Math.min(PUSTAKA[garis][2].split(' ').length,ply+d)))}
+ if(d&&tab=='analisis'&&!$('auth').open&&e.target.id!='sumber'){e.preventDefault();geser(d)}
 });
-$('isi').onchange=e=>{if(e.target.id=='garis'){garis=+e.target.value;info='langkah';pelajari(0)}};
 function baru(){tanda=null;nomor++;game=new Chess();saya='w';sibuk=false;tersimpan=false;pilih=null;gambar();status('Giliran Anda.')}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>buka(b.dataset.t));
 $('baru').onclick=baru;
