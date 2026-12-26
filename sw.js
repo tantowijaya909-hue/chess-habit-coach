@@ -1,5 +1,5 @@
 // Naikkan VERSI setiap kali ada file aplikasi yang berubah
-const VERSI='v2.3.0';
+const VERSI='v2.4.0';
 const PREFIX='chess-habit-coach-';
 const APP_CACHE=PREFIX+'app-'+VERSI;
 const CDN_CACHE=PREFIX+'cdn-'+VERSI;
