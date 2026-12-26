@@ -137,7 +137,7 @@ html{scrollbar-gutter:stable}
 .k-lawan{--k:#7c3aed}
 
 /* Analisis & Latihan */
-body[data-tab=analisis] section{padding:10px;font-size:13px;line-height:1.4}
+body[data-tab=analisis] section,body[data-tab=duel] section{padding:10px;font-size:13px;line-height:1.4}
 body[data-tab=analisis] section button,#sumber{min-height:36px;padding:4px 8px;font-size:13px}
 body[data-tab=analisis] #status:empty{display:none}
 #sumber{width:100%}
@@ -162,6 +162,15 @@ body[data-tab=analisis] #umpan{margin-top:8px;padding:10px}
  body[data-tab=analisis] header button{min-height:36px;padding-block:4px}
  body[data-tab=analisis] section{flex:1;min-height:0;overflow:auto}
 }
+@media(max-width:899px){
+ body[data-tab=duel]{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+ body[data-tab=duel] header{flex:none}
+ body[data-tab=duel] main{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+ body[data-tab=duel] #papan{flex:none;align-self:center}
+ body[data-tab=duel] header{padding-block:6px}
+ body[data-tab=duel] header button{min-height:36px;padding-block:4px}
+ body[data-tab=duel] section{flex:1;min-height:0;overflow:auto}
+}
 
 .baris .timbang{margin-top:2px}
 .baris .timbang b{font-size:12px;min-width:2.8em}
@@ -178,3 +187,38 @@ body[data-tab=kebiasaan] .baris button{font-size:22px}
 #latihSkema{width:100%;margin-top:10px}
 .arahan{margin-top:6px;color:var(--good)}
 .arahan b{color:var(--good)!important}
+
+/* Suara, skak, dan skakmat */
+.atas{display:flex;gap:8px}
+#papan button.skak{background-image:radial-gradient(circle,#ef4444 25%,#ef444400 75%)}
+#papan button.mat{box-shadow:inset 0 0 0 99px #dc2626cc;animation:denyut .5s ease-in-out 4}
+#papan button.mat svg{transform:rotate(18deg);transition:transform .6s}
+@keyframes denyut{50%{filter:brightness(1.6)}}
+.skakmat{position:fixed;z-index:20;display:grid;place-items:center;pointer-events:none;animation:pudar 2.2s forwards}
+.skakmat b{padding:10px 22px;font-size:34px;letter-spacing:.04em;color:#fff;background:#b91c1ce6;border:3px solid #fff;border-radius:12px;box-shadow:0 10px 40px #000a;animation:hentak .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes hentak{from{transform:scale(3) rotate(-8deg);opacity:0}}
+@keyframes pudar{75%{opacity:1}to{opacity:0}}
+
+/* 2 Pemain */
+body[data-tab=duel] section button{min-height:36px;padding:4px 8px;font-size:13px}
+body[data-tab=duel] #status{display:none}
+body[data-tab=duel] section .baris button{font-size:22px}
+.giliran{display:flex;align-items:center;gap:8px;font-size:15px}
+.giliran i{width:16px;height:16px;border-radius:50%;border:2px solid #9ca3af;background:#fff}
+.giliran i.b{background:#111}
+.nama2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.nama2 label{display:grid;gap:2px;color:var(--muted)}
+.nama2 input{width:100%;min-height:36px;padding:4px 8px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+body[data-tab=duel] section button.lebar{width:100%;margin-top:8px}
+body[data-tab=duel] section button.utama{background:#2563eb;border-color:var(--accent)}
+.banding{margin-top:10px}
+.banding th[scope=row]{background:none;font-size:12px;text-transform:none;font-weight:500}
+.banding th,.banding td{padding:5px 8px!important}
+.banding .lencana,.langkah .lencana,.momen .lencana{width:18px;height:18px;font-size:9px;vertical-align:middle}
+.kotak{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px}
+.kotak small{color:var(--muted)}
+body[data-tab=duel] section .momen{display:flex;align-items:center;gap:8px;width:100%;margin-top:6px;text-align:left;font-weight:400}
+.langkah{list-style:none;margin:8px 0 0;padding:0}
+.langkah li{display:grid;grid-template-columns:30px 1fr 1fr;gap:6px;align-items:center;margin-top:4px}
+.langkah em{color:var(--muted);font-style:normal}
+body[data-tab=duel] section .langkah button{display:flex;align-items:center;gap:6px}
