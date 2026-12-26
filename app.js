@@ -620,12 +620,12 @@ async function analisis(){
 
 const kartu=h=>`<div class="kartu">${h}</div>`;
 // 2 Pemain: bergantian di satu perangkat, dianalisis lengkap di akhir
-const duel={g:new Chess(),nama:['',''],putar:true,akhir:null,hasil:null,id:0,proses:'',galat:'',ke:0,tunda:false,lihat:'w'};
+const duel={g:new Chess(),nama:['',''],akhir:null,hasil:null,id:0,proses:'',galat:'',ke:0};
 try{
  const s=JSON.parse(localStorage.getItem('duel'));
- if(s){if(s.pgn)duel.g.loadPgn(s.pgn);Object.assign(duel,{nama:s.nama,putar:s.putar,akhir:s.akhir,hasil:s.hasil});duel.lihat=duel.putar?duel.g.turn():'w'}
+ if(s){if(s.pgn)duel.g.loadPgn(s.pgn);Object.assign(duel,{nama:s.nama,akhir:s.akhir,hasil:s.hasil})}
 }catch{}
-const simpanDuel=()=>{try{localStorage.setItem('duel',JSON.stringify({pgn:duel.g.pgn(),nama:duel.nama,putar:duel.putar,akhir:duel.akhir,hasil:duel.hasil}))}catch{}};
+const simpanDuel=()=>{try{localStorage.setItem('duel',JSON.stringify({pgn:duel.g.pgn(),nama:duel.nama,akhir:duel.akhir,hasil:duel.hasil}))}catch{}};
 const aman=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const sisiNama=w=>w=='w'?'Putih':'Hitam';
 const pemain=w=>aman(duel.nama[w=='w'?0:1].trim())||sisiNama(w);
@@ -642,14 +642,13 @@ function akhirAlami(){
 const teksAkhir=()=>duel.akhir.menang?`${pemain(duel.akhir.menang)} menang (${duel.akhir.alasan})`:`Remis (${duel.akhir.alasan})`;
 function klikDuel(sq){
  const g=duel.g;
- if(duel.akhir||duel.tunda)return;
+ if(duel.akhir)return;
  const m=pilih&&g.moves({square:pilih,verbose:true}).find(x=>x.to==sq);
  if(!m){pilih=g.get(sq)?.color==g.turn()?sq:null;return gambar()}
  pilih=null;
  const j=g.move({from:m.from,to:m.to,promotion:'q'});
  duel.akhir=akhirAlami();simpanDuel();gambar();bunyi(j.san,j.color=='b');isiDuel();
- if(duel.akhir){const id=duel.id;setTimeout(()=>{if(id==duel.id)analisisDuel()},j.san.includes('#')?2300:600);return}
- if(duel.putar){duel.tunda=true;setTimeout(()=>{duel.tunda=false;duel.lihat=duel.g.turn();if(tab=='duel'&&!duel.hasil){saya=duel.lihat;gambar()}},550)}
+ if(duel.akhir){const id=duel.id;setTimeout(()=>{if(id==duel.id)analisisDuel()},j.san.includes('#')?2300:600);}
 }
 async function analisisDuel(){
  if(duel.proses||duel.hasil||!duel.akhir)return;
@@ -733,23 +732,47 @@ function langkahDuel(ke,suara){
  document.querySelector('[data-geserduel="-1"]').disabled=duel.ke==0;
  document.querySelector('[data-geserduel="1"]').disabled=duel.ke==moves.length;
 }
+// Papan nama di kedua sisi meja: Hitam di atas, Putih di bawah
+const plat={};
+for(const [w,posisiPlat] of [['b','beforebegin'],['w','afterend']]){
+ const d=document.createElement('div');
+ d.className='plat '+w;d.hidden=true;
+ d.innerHTML=`<i></i><input data-nama="${w=='w'?0:1}" maxlength="20" placeholder="${sisiNama(w)}" aria-label="Nama pemain ${sisiNama(w)}"><span class="rampas"></span><b></b>`;
+ d.querySelector('input').oninput=e=>{duel.nama[w=='w'?0:1]=e.target.value;simpanDuel();isiDuel()};
+ $('papan').insertAdjacentElement(posisiPlat,d);plat[w]=d;
+}
+function isiPlat(){
+ const g=duel.g,h=g.history({verbose:true});
+ const poin=w=>h.filter(m=>m.color==w&&m.captured).reduce((s,m)=>s+HARGA[m.captured],0);
+ for(const w of ['w','b']){
+  const d=plat[w],input=d.querySelector('input'),nilaiNama=duel.nama[w=='w'?0:1],giliran=!duel.akhir&&g.turn()==w;
+  if(document.activeElement!=input)input.value=nilaiNama;
+  const lawan=w=='w'?'b':'w',selisih=poin(w)-poin(lawan);
+  d.querySelector('.rampas').innerHTML=h.filter(m=>m.color==w&&m.captured).sort((x,y)=>HARGA[x.captured]-HARGA[y.captured]).map(m=>`<span class="${lawan}"><svg viewBox="0 0 45 45">${G[m.captured]}</svg></span>`).join('')+(selisih>0?`<small>+${selisih}</small>`:'');
+  d.classList.toggle('jalan',giliran);
+  d.querySelector('b').textContent=giliran?(g.inCheck()?'Skak!':'Giliran'):duel.akhir?.menang==w?'Menang':'';
+ }
+}
+// Tata letak meja dipakai selama bermain; laporan memakai tata letak biasa
+function aturMeja(){
+ const meja=tab=='duel'&&!duel.hasil;
+ document.body.classList.toggle('meja',meja);
+ plat.w.hidden=plat.b.hidden=!meja;
+}
 function isiDuel(){
  if(tab!='duel'||duel.hasil)return;
- const g=duel.g,h=g.history();
+ aturMeja();isiPlat();
+ const h=duel.g.history();
  let daftarLangkah='';
  for(let i=0;i<h.length;i+=2)daftarLangkah+=`${i/2+1}. ${h[i]} ${h[i+1]||''}  `;
- const giliran=duel.akhir?teksAkhir():`${g.inCheck()?'Skak! ':''}Giliran ${pemain(g.turn())} (${sisiNama(g.turn())})`;
- const isian=(i,w)=>`<label>${w}<input data-nama="${i}" maxlength="20" placeholder="${w}" value="${aman(duel.nama[i])}"></label>`;
- $('isi').innerHTML=`<div class="giliran"><i class="${g.turn()}"></i><b aria-live="polite">${giliran}</b></div>
-${duel.akhir?`<div class="kartu" id="prosesDuel">${duel.proses||aman(duel.galat)||'Menyiapkan analisis…'}</div>${duel.galat?'<button data-duel="ulang" class="lebar utama">Coba analisis lagi</button>':''}<button data-duel="baru" class="lebar">Permainan baru</button>`
-:`<div class="nama2">${isian(0,'Putih')}${isian(1,'Hitam')}</div>
-<div class="aksi"><button data-duel="batal"${h.length?'':' disabled'}>Batalkan</button><button data-duel="remis"${h.length?'':' disabled'}>Remis</button><button data-duel="serah"${h.length?'':' disabled'}>Menyerah</button><button data-duel="baru">Baru</button></div>
-<button data-duel="putar" class="lebar" aria-pressed="${duel.putar}">Putar papan tiap giliran: ${duel.putar?'Ya':'Tidak'}</button>`}
-<div class="kartu">${daftarLangkah||'Putih jalan lebih dulu. Analisis lengkap muncul setelah permainan berakhir.'}</div>`;
+ $('isi').innerHTML=`${duel.akhir?`<div class="giliran" aria-live="polite"><b>${teksAkhir()}</b></div><div class="kartu" id="prosesDuel">${duel.proses||aman(duel.galat)||'Menyiapkan analisis…'}</div>${duel.galat?'<button data-duel="ulang" class="lebar utama">Coba analisis lagi</button>':''}<button data-duel="baru" class="lebar">Permainan baru</button>`
+:`<div class="aksi"><button data-duel="batal"${h.length?'':' disabled'}>Batalkan</button><button data-duel="remis"${h.length?'':' disabled'}>Remis</button><button data-duel="serah"${h.length?'':' disabled'}>Menyerah</button><button data-duel="baru">Baru</button></div>`}
+<div class="catatan">${daftarLangkah||'Putih jalan lebih dulu. Analisis muncul setelah permainan berakhir.'}</div>`;
+ const c=$('isi').querySelector('.catatan');c.scrollLeft=c.scrollWidth;
 }
 function tampilDuel(){
- if(!duel.hasil){game=duel.g;saya=duel.lihat;tanda=null;skema=[];petunjuk=[];gambar();isiDuel();if(duel.akhir&&!duel.proses)analisisDuel();return}
- chart?.destroy();
+ if(!duel.hasil){game=duel.g;saya='w';tanda=null;skema=[];petunjuk=[];gambar();isiDuel();if(duel.akhir&&!duel.proses)analisisDuel();return}
+ chart?.destroy();aturMeja();
  $('isi').innerHTML=laporanHtml();
  const sumbu={ticks:{color:'#c3c7ce'},grid:{color:'#ffffff14'}};
  chart=new Chart($('grafikDuel'),{type:'line',data:{labels:duel.hasil.nilai.map((_,i)=>i),datasets:[{data:duel.hasil.nilai,borderColor:'#f3f4f6',borderWidth:2,pointRadius:0,pointHitRadius:12,tension:.2,fill:{target:'origin',above:'#f3f4f655',below:'#00000099'}}]},
@@ -760,9 +783,8 @@ function aksiDuel(b){
  const a=b.dataset.duel,g=duel.g,ada=g.history().length;
  // Tombol yang mengakhiri permainan perlu ditekan dua kali
  if(['remis','serah','baru'].includes(a)&&ada&&!duel.akhir&&!b.dataset.yakin){b.dataset.yakin=1;const lama=b.textContent;b.textContent='Yakin?';setTimeout(()=>{delete b.dataset.yakin;b.textContent=lama},2500);return}
- if(a=='baru'){duel.id++;Object.assign(duel,{g:new Chess(),akhir:null,hasil:null,proses:'',galat:'',ke:0,tunda:false,lihat:'w'});chart?.destroy();pilih=null}
- if(a=='batal'){g.undo();duel.lihat=duel.putar?g.turn():'w';pilih=null}
- if(a=='putar'){duel.putar=!duel.putar;duel.lihat=duel.putar?g.turn():'w'}
+ if(a=='baru'){duel.id++;Object.assign(duel,{g:new Chess(),akhir:null,hasil:null,proses:'',galat:'',ke:0});chart?.destroy();pilih=null}
+ if(a=='batal'){g.undo();pilih=null}
  if(a=='remis')duel.akhir={menang:null,alasan:'disepakati'};
  if(a=='serah')duel.akhir={menang:g.turn()=='w'?'b':'w',alasan:`${sisiNama(g.turn())} menyerah`};
  simpanDuel();tampilDuel();
@@ -774,7 +796,7 @@ function buka(t){
  if(tab=='main'&&t!='main')buka.simpan=game;
  if(t=='main'&&tab!='main'){game=buka.simpan;saya=buka.sisi}
  if(tab=='main')buka.sisi=saya;
- tab=t;soal=null;pilih=null;petunjuk=[];tanda=null;skema=[];cabang=[];latih=null;menunggu=0;document.body.dataset.tab=t;
+ tab=t;aturMeja();soal=null;pilih=null;petunjuk=[];tanda=null;skema=[];cabang=[];latih=null;menunggu=0;document.body.dataset.tab=t;
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('aktif',b.dataset.t==t));
  $('kontrol').hidden=t!='main';
  $('papan').hidden=!['main','analisis','kebiasaan','duel'].includes(t);
@@ -825,7 +847,6 @@ $('isi').onclick=e=>{
  if(id=='batal')batalkan();
  if(id=='khusus')tombolKhusus();
 };
-$('isi').oninput=e=>{const n=e.target.dataset.nama;if(n!==undefined){duel.nama[n]=e.target.value;simpanDuel()}};
 $('isi').onchange=e=>{if(e.target.id=='sumber'){menunggu=0;pilihan=e.target.value;posisi=pilihan[0]=='g'||orientasi()=='b'?1:0;cabang=[];latih=null;tampil()}};
 document.addEventListener('keydown',e=>{
  const d=e.key=='ArrowLeft'?-1:e.key=='ArrowRight'?1:0;
